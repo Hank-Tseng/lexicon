@@ -556,13 +556,13 @@ function wordBack(w){
  return `
  ${w.pending?`<div class="note warn">這個字的中文還沒補齊。${sample&&mcp?`<button class="btn pri" data-act="enrichOne" data-k="${esc(key)}" style="margin-left:6px">AI 補齊此字</button>`:''}</div>`:''}
  <div class="sec"><h3>中文意思</h3><div class="mean">${esc(w.meanFull||w.mean||'—')}</div>${w.aiMean?'<div class="small muted" style="margin-top:4px">AI 暫定釋義・權威辭典引擎補齊後會自動取代</div>':''}${w.forms?`<div class="small muted" style="margin-top:4px">${esc(w.forms)}</div>`:''}</div>
+ ${(w.cue||w.story)?`<div class="sec"><h3>記憶法${w.memType?'・'+esc(w.memType):''}</h3>${w.cue?`<div><b>${esc(w.cue)}</b></div>`:''}<div class="small">${esc(w.story)}</div></div>`:''}
+ ${w.roots?`<div class="sec"><h3>字根字首・詞源</h3><div class="small">${esc(w.roots)}</div></div>`:''}
  ${w.ex.length?`<div class="sec"><h3>例句</h3>${w.ex.map(x=>`<div class="ex"><div class="e">${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}${w.exSrc?`<div class="small muted" style="margin-top:6px">出處：${srcHTML(w.exSrc)}</div>`:'<div class="small muted" style="margin-top:6px">出處未標註</div>'}</div>`:''}
  ${w.more.length?`<div class="sec"><h3>更多權威例句</h3>${w.more.map(x=>`<div class="ex"><div class="e">${linkify(x.e)}</div>${x.z?`<div class="z">${esc(x.z)}</div>`:''}</div>`).join('')}</div>`:''}
  ${gs.length?`<div class="sec"><h3>句中文法</h3><div class="chips">${gs.map(g=>`<button class="chip gl" data-act="gram" data-k="${esc(g.title)}">${esc(g.title)}</button>`).join('')}</div></div>`:''}
  ${w.senses.length?`<div class="sec"><h3>一詞多義</h3>${w.senses.map(s=>`<div class="sense">${s.pos?`<b>${esc(s.pos)}</b>`:''}${esc(s.zh)}${s.en?`<div class="def">${esc(s.en)}</div>`:''}${s.ex?`<div class="sx">${linkify(s.ex)}</div>`:''}</div>`).join('')}</div>`:''}
  ${w.quote?`<div class="sec"><h3>真實例句</h3><div class="quote"><div class="e">${esc(w.quote)}</div><div class="muted small">${esc(w.quoteZh)}</div><div class="small">${w.srcUrl?`<a href="${esc(w.srcUrl)}" target="_blank" rel="noopener">${esc(w.src||'原文出處')} ↗</a>`:esc(w.src)}</div></div></div>`:''}
- ${(w.cue||w.story)?`<div class="sec"><h3>記憶法${w.memType?'・'+esc(w.memType):''}</h3>${w.cue?`<div><b>${esc(w.cue)}</b></div>`:''}<div class="small">${esc(w.story)}</div></div>`:''}
- ${w.roots?`<div class="sec"><h3>字根字首・詞源</h3><div class="small">${esc(w.roots)}</div></div>`:''}
  ${w.related?`<div class="sec"><h3>延伸字・同義</h3>${chipsFromList(w.related)}</div>`:''}
  ${w.confusable?`<div class="sec"><h3>易混淆字</h3>${chipsFromList(w.confusable)}</div>`:''}
  <div class="sec"><h3>權威辭典</h3><div class="dict">
