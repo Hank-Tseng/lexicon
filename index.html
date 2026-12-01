@@ -277,7 +277,7 @@ const ICON={
 let W=[],WM=new Map(),G=[],GM=new Map(),GRE=[];
 let P={w:{},g:{}};
 const S={mode:'w',tab:'study',deck:[],idx:0,flip:false,topic:'',scope:'all',
- lq:'',ltopic:'',lstat:'all',lpage:1, gq:'', quiz:null, gquiz:null, stack:[], add:null, search:null};
+ lq:'',ltopic:'',lstat:'all',lsort:'def',lpage:1, gq:'', quiz:null, gquiz:null, stack:[], add:null, search:null};
 let mcp=null,sample=null,db=null,uid=null;
 let dirty=new Set(),saveT=null,loading=false;
 
@@ -695,6 +695,14 @@ function vList(){
   switch(S.lstat){case 'm':if(!(e&&e[0]>=5))return false;break;case 'l':if(!(e&&e[3]&&e[0]<5))return false;break;case 'n':if(e&&e[3]||w.pending)return false;break;case 's':if(!(e&&e[2]))return false;break;case 'p':if(!w.pending)return false;break;case 'all':if(w.pending)return false}
   return !q||k(w.word).includes(q)||w.mean.includes(S.lq)});
  if(q)arr.sort((a,b)=>(k(b.word).startsWith(q))-(k(a.word).startsWith(q))||a.word.length-b.word.length);
+ if(S.lsort!=='def'){
+  const E=w=>pw(k(w.word))||[0,0,0,0],lv=w=>{const e=E(w);return e[3]?e[0]:-1},cmpA=(a,b)=>k(a.word).localeCompare(k(b.word));
+  const F={az:cmpA,za:(a,b)=>cmpA(b,a),star:(a,b)=>(E(b)[2]?1:0)-(E(a)[2]?1:0)||cmpA(a,b),
+   low:(a,b)=>lv(a)-lv(b)||cmpA(a,b),high:(a,b)=>lv(b)-lv(a)||cmpA(a,b),
+   due:(a,b)=>{const x=E(a),y=E(b);return (x[3]?x[1]:1e9)-(y[3]?y[1]:1e9)||cmpA(a,b)},
+   newest:(a,b)=>b.row-a.row,len:(a,b)=>a.word.length-b.word.length||cmpA(a,b)}[S.lsort];
+  if(F)arr.sort(F);
+ }
  const shown=arr.slice(0,S.lpage*60);
  const st=(id,label,val)=>`<button class="stat" data-act="lstat" data-k="${id}" aria-pressed="${S.lstat===id}"><b>${val.toLocaleString()}</b><span>${label}</span></button>`;
  return `<div class="ph"><h1>單字總覽</h1><span>${W.length.toLocaleString()} 字</span></div><div class="stats">${st('all','全部單字',c.all)}${st('m','已熟練',c.m)}${st('l','學習中',c.l)}${st('n','尚未開始',c.n)}${st('s','★ 星號',c.s)}${st('p','中文待補',c.p)}</div>
@@ -703,6 +711,7 @@ function vList(){
  ${qualityHTML()}
  ${S.lstat==='p'&&c.p?`<div class="note warn">${c.p} 筆單字的中文還是空白或「待補」。${sample&&mcp?`<button class="btn pri" data-act="enrichBatch" style="margin-left:6px">AI 補齊前 10 筆</button>`:'（需在 claude.ai 開啟才能用 AI 補齊）'}</div>`:''}
  <div class="row" style="margin-bottom:8px"><input class="inp" style="flex:1 1 180px" placeholder="搜尋英文或中文" value="${esc(S.lq)}" data-act="lq" aria-label="搜尋單字"><select class="sel" data-act="ltopic" aria-label="主題"><option value="">全部主題</option>${TOPICS.map(x=>`<option ${S.ltopic===x?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="row" style="margin-bottom:8px;align-items:center"><span class="small muted" style="white-space:nowrap">排序</span><select class="sel" style="flex:1" data-act="lsort" aria-label="排序方式">${[['def','預設順序'],['az','字母 A → Z'],['za','字母 Z → A'],['star','★ 星號優先'],['low','熟悉度 低 → 高（先練不熟的）'],['high','熟悉度 高 → 低'],['due','複習到期最早'],['newest','最新加入'],['len','字長 短 → 長']].map(([v,l])=>`<option value="${v}" ${S.lsort===v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="small muted" style="margin-bottom:4px">${arr.length.toLocaleString()} 筆</div>
  <div class="list">${shown.map(w=>{const key=k(w.word),e=pw(key);return `<div class="li" data-act="word" data-k="${esc(key)}"><span class="pill ${state(e)}"></span><div class="tx"><div><span class="w">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)}</span></div><div class="m">${esc(w.pending?'（中文待補）':w.mean)}</div></div>${starBtn(key)}</div>`}).join('')}</div>
  ${arr.length>shown.length?`<div class="tap"><button class="btn" data-act="more">顯示更多</button></div>`:''}`;
@@ -932,7 +941,7 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('toggle',ev=>{if(ev.target.dataset&&ev.target.dataset.act==='qopen')S.qOpen=ev.target.open},true);
 document.addEventListener('change',ev=>{const el=ev.target;const a=el.dataset.act;
  if(a==='topic'){S.topic=el.value;buildDeck();render()}else if(a==='scope'){S.scope=el.value;buildDeck();render()}
- else if(a==='ltopic'){S.ltopic=el.value;S.lpage=1;render()}});
+ else if(a==='ltopic'){S.ltopic=el.value;S.lpage=1;render()}else if(a==='lsort'){S.lsort=el.value;S.lpage=1;render()}});
 let inT=null;
 document.addEventListener('input',ev=>{const el=ev.target;const a=el.dataset.act;
  if(a==='lq'||a==='gq'){clearTimeout(inT);inT=setTimeout(()=>{S[a]=el.value;S.lpage=1;const pos=el.selectionStart;render();const n=document.querySelector(`[data-act="${a}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}},220)}
