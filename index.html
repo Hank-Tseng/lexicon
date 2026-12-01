@@ -71,6 +71,7 @@ body[data-mode=g] .seg::before{transform:translateX(100%)}
 .dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
 .prog{height:3px;background:var(--soft);border-radius:3px;overflow:hidden;flex:1 1 100px;max-width:180px}
 .prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.user{margin-left:auto}.user+.sync{margin-left:0}
 .sync{margin-left:auto;flex:none;white-space:nowrap;border:0;background:transparent;color:var(--acc);font-size:13px;font-weight:500;padding:4px 2px;min-height:32px}
 
 /* ---- page ---- */
@@ -218,7 +219,11 @@ button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:n
 .li .tx{flex:1}
 .lvl{font-size:11.5px;border-radius:7px;padding:2px 8px;background:var(--soft);color:var(--mute);white-space:nowrap;font-weight:500}
 .pill{width:9px;height:9px;border-radius:50%;flex:none;background:var(--line)}
-.pill.l{background:var(--warn)}.pill.m{background:var(--ok)}
+.pill.l{background:var(--warn)}.pill.m{background:var(--ok)}.pill.k{background:var(--acc)}
+.stats .stat:last-child:nth-child(3n+1){grid-column:1/-1}
+.user{flex:none;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-size:12.5px;font-weight:600;padding:3px 10px;min-height:28px}
+.learnBtn{width:100%;margin-top:10px;color:var(--acc)}
+.li .unl{flex:none;min-height:34px;padding:4px 10px;font-size:13px}
 .gcat{margin:22px 0 4px;font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.06em}
 
 /* ---- quiz ---- */
@@ -276,7 +281,7 @@ textarea.inp{min-height:120px;resize:vertical;font-family:Newsreader,"Noto Sans 
     <button class="ib pri" id="bAdd" aria-label="新增"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <div class="seg" role="group" aria-label="切換模式"><button id="mW" aria-pressed="true"><i></i>單字</button><button id="mG" aria-pressed="false"><i></i>文法</button></div>
-  <div class="sub"><span class="dot" id="dot"></span><span id="status">準備中…</span><span class="prog" id="progWrap" hidden><i id="prog"></i></span><button class="sync" id="bSync" aria-label="與 Google 試算表同步">↻ 同步</button></div>
+  <div class="sub"><span class="dot" id="dot"></span><span id="status">準備中…</span><span class="prog" id="progWrap" hidden><i id="prog"></i></span><button class="user" id="bUser" aria-label="切換使用者">👤 Hank</button><button class="sync" id="bSync" aria-label="與 Google 試算表同步">↻ 同步</button></div>
 </div></header>
 <main class="wrap" id="view"><div class="empty">載入單字卡中…</div></main>
 <nav class="nav"><div class="wrap" id="nav"></div></nav>
@@ -308,6 +313,10 @@ const ICON={
 /* ========= state ========= */
 let W=[],WM=new Map(),G=[],GM=new Map(),GRE=[];
 let P={w:{},g:{}};
+/* 使用者：Hank 沿用原本的本機與雲端進度位置（不變動）；Dia 使用獨立的位置 */
+const USERS={hank:{name:'Hank',ls:'lex2.progress',pre:''},dia:{name:'Dia',ls:'lex2.progress.dia',pre:'dia_'}};
+let CUR='hank';
+const U=()=>USERS[CUR]||USERS.hank;
 const S={mode:'w',tab:'study',deck:[],idx:0,flip:false,topic:'',scope:'all',
  lq:'',ltopic:'',lstat:'all',lsort:'def',lpage:1, gq:'', quiz:null, gquiz:null, stack:[], add:null, search:null};
 let mcp=null,sample=null,db=null,uid=null;
@@ -431,11 +440,13 @@ function pw(key){return P.w[key]||null}
 function setPw(key,v){P.w[key]=v;dirty.add('w'+shard(key));scheduleSave()}
 function shard(key){let h=0;for(const c of key)h=(h*31+c.charCodeAt(0))>>>0;return h%8}
 function state(e){if(!e)return 'new';return e[0]>=5?'m':'l'}
+const learned=e=>!!(e&&e[5]);
+function toggleLearned(key){const now=today();const cur=P.w[key]?P.w[key].slice():[0,now,0,0,0];while(cur.length<5)cur.push(0);cur[5]=cur[5]?0:1;cur[4]=Math.floor(Date.now()/1000);setPw(key,cur);return !!cur[5]}
 function rate(key,grade,isG){
  const now=today();const cur=(isG?P.g[key]:P.w[key])||[0,now,0,0,0];
  let [b,d,s,r]=cur;r=(r||0)+1;
  if(grade===0){b=0;d=now}else if(grade===1){b=Math.max(1,Math.min(b,3));d=now+1}else{b=Math.min(b+1,IV.length);d=now+IV[Math.min(b-1,IV.length-1)]}
- const v=[b,d,s||0,r,Math.floor(Date.now()/1000)];
+ const v=[b,d,s||0,r,Math.floor(Date.now()/1000)];if(!isG&&cur[5])v[5]=cur[5];
  if(isG){P.g[key]=v;dirty.add('g');scheduleSave()}else setPw(key,v);
 }
 function toggleStar(key,isG){
@@ -443,20 +454,20 @@ function toggleStar(key,isG){
  cur[2]=cur[2]?0:1;cur[4]=Math.floor(Date.now()/1000);
  if(isG){P.g[key]=cur;dirty.add('g');scheduleSave()}else setPw(key,cur);return !!cur[2];
 }
-function scheduleSave(){ls('lex2.progress',P);clearTimeout(saveT);saveT=setTimeout(flush,2000)}
+function scheduleSave(){ls(U().ls,P);clearTimeout(saveT);saveT=setTimeout(flush,2000)}
 let flushing=false;
 const cloudOn=()=>!!((db&&uid)||CFG.endpoint);
-async function progSet(d,body){if(db&&uid)return db.doc(`data/users/${uid}/p${d}`).set(body);return endpointCall('progress_set',{key:'p'+d,data:body})}
-async function progGet(d){if(db&&uid){const s=await db.doc(`data/users/${uid}/p${d}`).get();return s.exists?(s.data()||{}):null}const j=await endpointCall('progress_get',{key:'p'+d});return j.data||null}
+async function progSet(d,body,pre=U().pre){if(db&&uid)return db.doc(`data/users/${uid}/${pre}p${d}`).set(body);return endpointCall('progress_set',{key:pre+'p'+d,data:body})}
+async function progGet(d){if(db&&uid){const s=await db.doc(`data/users/${uid}/${U().pre}p${d}`).get();return s.exists?(s.data()||{}):null}const j=await endpointCall('progress_get',{key:U().pre+'p'+d});return j.data||null}
 async function flush(){
  if(!cloudOn()||flushing||!dirty.size)return;flushing=true;
- const todo=[...dirty];dirty.clear();
+ const todo=[...dirty];dirty.clear();const pre=U().pre,PP=P,who=CUR;
  try{for(const d of todo){
   let body;
-  if(d==='g')body={g:P.g,del:P.del||{}};
-  else{const n=+d.slice(1);const part={};for(const kk in P.w)if(shard(kk)===n)part[kk]=P.w[kk];body={w:part}}
-  await progSet(d,body);
- }setStatus('進度已同步到雲端',true)}catch(e){todo.forEach(x=>dirty.add(x));setStatus('進度暫存在本機（雲端同步失敗）')}
+  if(d==='g')body={g:PP.g,del:PP.del||{}};
+  else{const n=+d.slice(1);const part={};for(const kk in PP.w)if(shard(kk)===n)part[kk]=PP.w[kk];body={w:part}}
+  await progSet(d,body,pre);
+ }setStatus('進度已同步到雲端',true)}catch(e){if(who===CUR)todo.forEach(x=>dirty.add(x));setStatus('進度暫存在本機（雲端同步失敗）')}
  flushing=false;
 }
 function mergeEntry(a,b){if(!a)return b;if(!b)return a;return (b[4]||0)>(a[4]||0)?b:a}
@@ -469,18 +480,18 @@ async function loadCloudProgress(){
   snaps.forEach((s,i)=>{if(!s)return;any=true;const d=s;
    if(docs[i]==='g'){for(const kk in d.g||{})P.g[kk]=mergeEntry(P.g[kk],d.g[kk]);P.del=Object.assign(P.del||{},d.del||{})}
    else for(const kk in d.w||{})P.w[kk]=mergeEntry(P.w[kk],d.w[kk]);});
-  ls('lex2.progress',P);
-  if(!any&&!P.imported)await importOldProgress();
+  ls(U().ls,P);
+  if(!any&&!P.imported&&CUR==='hank')await importOldProgress();
  }catch(e){}
 }
 async function importOldProgress(){
- if(!mcp&&!CFG.endpoint)return;
+ if(!mcp&&!CFG.endpoint)return;if(CUR!=='hank')return;
  try{
   const v=await sheetGet(`${SYNC}!A2`);const raw=v&&v[0]&&v[0][0];if(!raw)return;
   const d=JSON.parse(raw);const now=today();let n=0;
   for(const [kk,e] of Object.entries(d.progress||{})){const key=k(kk);if(P.w[key])continue;const b=e.m?5:Math.min(e.r||0,3);P.w[key]=[b,e.m?now+30:now,e.s?1:0,e.r||0,1];dirty.add('w'+shard(key));n++}
   P.del=P.del||{};(d.deletedWords||[]).forEach(x=>{P.del[k(x)]=1});dirty.add('g');
-  P.imported=1;ls('lex2.progress',P);scheduleSave();if(n)toast(`已匯入舊版 App 的 ${n} 筆學習進度與星號`);
+  P.imported=1;ls(U().ls,P);scheduleSave();if(n)toast(`已匯入舊版 App 的 ${n} 筆學習進度與星號`);
  }catch(e){}
 }
 
@@ -529,7 +540,7 @@ async function syncAll(force){
   }
   indexWords(rows);await IDB.set('words',{t:Date.now(),rows});
   setProg(null);setStatus(`已同步 ${W.length.toLocaleString()} 字・${G.length} 個文法・${new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}`,true);
-  if(!P.imported)await loadCloudProgress();
+  if(!P.imported&&CUR==='hank')await loadCloudProgress();
   buildDeck(true);render();
  }catch(e){setProg(null);setStatus('同步失敗');renderNote(connErr(e),'err')}
  finally{loading=false}
@@ -583,19 +594,19 @@ function gramRowFrom(j){
 /* ========= deck ========= */
 function pool(){
  const t=today();
- return W.filter(w=>{if(S.topic&&w.topic!==S.topic)return false;if(w.pending)return false;const e=pw(k(w.word));
+ return W.filter(w=>{if(S.topic&&w.topic!==S.topic)return false;if(w.pending)return false;const e=pw(k(w.word));if(learned(e))return false;
   switch(S.scope){case 'star':return e&&e[2];case 'new':return !e||!e[3];case 'learn':return e&&e[3]&&e[0]<5;case 'master':return e&&e[0]>=5;case 'due':return e&&e[3]&&e[1]<=t;default:return true}});
 }
 function buildDeck(keep){
  const cur=S.deck[S.idx];S.deck=shuffle(pool().map(w=>k(w.word)));S.flip=false;
  if(keep&&cur){const i=S.deck.indexOf(cur);S.idx=i>=0?i:0}else S.idx=0;
 }
-function dueList(){const t=today();return W.filter(w=>{const e=pw(k(w.word));return e&&e[3]&&e[1]<=t&&!w.pending}).sort((a,b)=>pw(k(a.word))[1]-pw(k(b.word))[1])}
+function dueList(){const t=today();return W.filter(w=>{const e=pw(k(w.word));return e&&e[3]&&e[1]<=t&&!w.pending&&!learned(e)}).sort((a,b)=>pw(k(a.word))[1]-pw(k(b.word))[1])}
 
 /* ========= rendering: shared ========= */
 const speak=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.92;speechSynthesis.speak(u)}catch(e){}};
 function starBtn(key,isG){const on=isG?(P.g[key]||[])[2]:(pw(key)||[])[2];return `<button class="star ${on?'on':''}" data-act="star" data-k="${esc(key)}" data-g="${isG?1:0}" aria-label="${on?'取消星號':'加星號'}">${on?'★':'☆'}</button>`}
-function stTag(e){const s=state(e);return s==='m'?'<span class="tag" style="color:var(--ok)">已熟練</span>':s==='l'?'<span class="tag" style="color:var(--warn)">學習中</span>':'<span class="tag">尚未開始</span>'}
+function stTag(e){if(learned(e))return '<span class="tag" style="color:var(--acc)">已學會</span>';const s=state(e);return s==='m'?'<span class="tag" style="color:var(--ok)">已熟練</span>':s==='l'?'<span class="tag" style="color:var(--warn)">學習中</span>':'<span class="tag">尚未開始</span>'}
 function chipsFromList(str,cls){
  if(!str)return '';
  const items=String(str).split(/\s*[,，、;；\n]\s*/).map(x=>x.trim()).filter(Boolean).slice(0,10);
@@ -675,6 +686,7 @@ function vStudy(){
  return filterBar()+`<div class="stage">${cardHTML(w)}</div>
   <div class="counter"><span>第 ${(S.idx+1).toLocaleString()} 張</span><span>共 ${S.deck.length.toLocaleString()} 張</span></div><div class="bar2"><i style="width:${(S.idx+1)/S.deck.length*100}%"></i></div>
   ${S.flip?rateBar():''}
+  <button class="btn learnBtn" data-act="learn">✓ 已學會（不再出現在字卡）</button>
   <div class="navx"><button class="btn" data-act="prev">← 上一張</button><button class="btn" data-act="next">下一張 →</button></div>`;
 }
 function rateBar(){return `<div class="rate"><button class="r0" data-act="rate" data-k="0">忘記<small>今天再看</small></button><button class="r1" data-act="rate" data-k="1">模糊<small>明天</small></button><button class="r2" data-act="rate" data-k="2">記得<small>拉長間隔</small></button></div>`}
@@ -683,7 +695,7 @@ function vReview(){
  if(!due.length)return `<div class="ph"><h1>今日複習</h1></div><div class="empty"><span class="big">Done.</span>今天沒有到期的單字<br><span class="small">在「學習」卡片背面按「忘記／模糊／記得」，系統會用間隔重複安排複習日。</span></div>`;
  const key=k(due[0].word);
  if(S.revKey!==key){S.revKey=key;S.flip=false;S.anim=S.anim||'L'}
- return `<div class="ph"><h1>今日複習</h1><span>剩 ${due.length} 張</span></div><div class="stage">${cardHTML(due[0])}</div>${S.flip?rateBar():'<div class="tap">先回想意思，再點卡片翻面</div>'}`;
+ return `<div class="ph"><h1>今日複習</h1><span>剩 ${due.length} 張</span></div><div class="stage">${cardHTML(due[0])}</div>${S.flip?rateBar():'<div class="tap">先回想意思，再點卡片翻面</div>'}<button class="btn learnBtn" data-act="learn">✓ 已學會（不再出現在字卡）</button>`;
 }
 function quality(){
  const q={total:W.length,mean:0,ai:0,ipa:0,ex:0,exzh:0,src:0,senses:0,roots:0,mnemo:0,quote:0,ox:0,queued:0};
@@ -738,14 +750,14 @@ async function mnemoRun(){
  if(S.mnemo)S.mnemo.run=false;cacheNow();if(S.tab==='list')render();
 }
 function counts(){
- const t=today();let m=0,l=0,n=0,s=0,d=0,p=0;
- for(const w of W){if(w.pending){p++;continue}const e=pw(k(w.word));if(!e||!e[3])n++;else if(e[0]>=5)m++;else l++;if(e&&e[2])s++;if(e&&e[3]&&e[1]<=t)d++}
- return {all:W.length-p,m,l,n,s,d,p};
+ const t=today();let m=0,l=0,n=0,s=0,d=0,p=0,kk=0;
+ for(const w of W){if(w.pending){p++;continue}const e=pw(k(w.word));if(e&&e[2])s++;if(learned(e)){kk++;continue}if(!e||!e[3])n++;else if(e[0]>=5)m++;else l++;if(e&&e[3]&&e[1]<=t)d++}
+ return {all:W.length-p,m,l,n,s,d,p,k:kk};
 }
 function vList(){
  const c=counts();const q=k(S.lq);const t=today();
  let arr=W.filter(w=>{if(S.ltopic&&w.topic!==S.ltopic)return false;const e=pw(k(w.word));
-  switch(S.lstat){case 'm':if(!(e&&e[0]>=5))return false;break;case 'l':if(!(e&&e[3]&&e[0]<5))return false;break;case 'n':if(e&&e[3]||w.pending)return false;break;case 's':if(!(e&&e[2]))return false;break;case 'p':if(!w.pending)return false;break;case 'all':if(w.pending)return false}
+  switch(S.lstat){case 'k':if(!learned(e))return false;break;case 'm':if(!(e&&e[0]>=5)||learned(e))return false;break;case 'l':if(!(e&&e[3]&&e[0]<5)||learned(e))return false;break;case 'n':if(e&&e[3]||w.pending||learned(e))return false;break;case 's':if(!(e&&e[2]))return false;break;case 'p':if(!w.pending)return false;break;case 'all':if(w.pending)return false}
   return !q||k(w.word).includes(q)||w.mean.includes(S.lq)});
  if(q)arr.sort((a,b)=>(k(b.word).startsWith(q))-(k(a.word).startsWith(q))||a.word.length-b.word.length);
  if(S.lsort!=='def'){
@@ -758,15 +770,16 @@ function vList(){
  }
  const shown=arr.slice(0,S.lpage*60);
  const st=(id,label,val)=>`<button class="stat" data-act="lstat" data-k="${id}" aria-pressed="${S.lstat===id}"><b>${val.toLocaleString()}</b><span>${label}</span></button>`;
- return `<div class="ph"><h1>單字總覽</h1><span>${W.length.toLocaleString()} 字</span></div><div class="stats">${st('all','全部單字',c.all)}${st('m','已熟練',c.m)}${st('l','學習中',c.l)}${st('n','尚未開始',c.n)}${st('s','★ 星號',c.s)}${st('p','中文待補',c.p)}</div>
+ return `<div class="ph"><h1>單字總覽</h1><span>${W.length.toLocaleString()} 字</span></div><div class="stats">${st('all','全部單字',c.all)}${st('m','已熟練',c.m)}${st('l','學習中',c.l)}${st('n','尚未開始',c.n)}${st('s','★ 星號',c.s)}${st('p','中文待補',c.p)}${st('k','✓ 已學會',c.k)}</div>
  <div class="row small muted" style="justify-content:space-between"><span>熟練率 ${c.all?Math.round(c.m/c.all*1000)/10:0}%</span><span>今日到期 ${c.d}</span></div>
  <div class="meter"><i style="width:${c.all?c.m/c.all*100:0}%"></i></div>
  ${qualityHTML()}
+ ${S.lstat==='k'?`<div class="note">${c.k?'這些字已標記「已學會」，不會出現在字卡、複習與測驗。按「放回字卡」就會回到學習。':'還沒有標記「已學會」的單字。在字卡下方按「✓ 已學會」即可。'}</div>`:''}
  ${S.lstat==='p'&&c.p?`<div class="note warn">${c.p} 筆單字的中文還是空白或「待補」。${sample&&mcp?`<button class="btn pri" data-act="enrichBatch" style="margin-left:6px">AI 補齊前 10 筆</button>`:'（需在 claude.ai 開啟才能用 AI 補齊）'}</div>`:''}
  <div class="row" style="margin-bottom:8px"><input class="inp" style="flex:1 1 180px" placeholder="搜尋英文或中文" value="${esc(S.lq)}" data-act="lq" aria-label="搜尋單字"><select class="sel" data-act="ltopic" aria-label="主題"><option value="">全部主題</option>${TOPICS.map(x=>`<option ${S.ltopic===x?'selected':''}>${x}</option>`).join('')}</select></div>
  <div class="row" style="margin-bottom:8px;align-items:center"><span class="small muted" style="white-space:nowrap">排序</span><select class="sel" style="flex:1" data-act="lsort" aria-label="排序方式">${[['def','預設順序'],['az','字母 A → Z'],['za','字母 Z → A'],['star','★ 星號優先'],['low','熟悉度 低 → 高（先練不熟的）'],['high','熟悉度 高 → 低'],['due','複習到期最早'],['newest','最新加入'],['len','字長 短 → 長']].map(([v,l])=>`<option value="${v}" ${S.lsort===v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="small muted" style="margin-bottom:4px">${arr.length.toLocaleString()} 筆</div>
- <div class="list">${shown.map(w=>{const key=k(w.word),e=pw(key);return `<div class="li" data-act="word" data-k="${esc(key)}"><span class="pill ${state(e)}"></span><div class="tx"><div><span class="w">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)}</span></div><div class="m">${esc(w.pending?'（中文待補）':w.mean)}</div></div>${starBtn(key)}</div>`}).join('')}</div>
+ <div class="list">${shown.map(w=>{const key=k(w.word),e=pw(key),lk=learned(e);return `<div class="li" data-act="word" data-k="${esc(key)}"><span class="pill ${lk?'k':state(e)}"></span><div class="tx"><div><span class="w">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)}</span>${lk?' <span class="tag" style="color:var(--acc)">已學會</span>':''}</div><div class="m">${esc(w.pending?'（中文待補）':w.mean)}</div></div>${lk?`<button class="btn unl" data-act="unlearn" data-k="${esc(key)}" aria-label="取消已學會，放回字卡">↺ 放回字卡</button>`:''}${starBtn(key)}</div>`}).join('')}</div>
  ${arr.length>shown.length?`<div class="tap"><button class="btn" data-act="more">顯示更多</button></div>`:''}`;
 }
 function vQuiz(){
@@ -861,7 +874,8 @@ function renderOv(){
  if(top.t==='w'){const w=WM.get(top.k);title='單字';
   body=w?`<div class="ctop" style="margin-top:4px"><span class="tag acc">${esc(w.topic)}</span>${stTag(pw(top.k))}${starBtn(top.k)}</div>
    <div class="head" style="margin-top:6px">${esc(w.word)}</div><div class="ipa"><span>${esc(w.ipa)}</span><span>${esc(w.pos)}</span><button class="spk" data-act="say" data-t="${esc(w.word)}" aria-label="發音">${ICON.spk}</button></div>${wordBack(w)}
-   <div class="rate" style="margin-top:18px"><button class="r0" data-act="orate" data-k="0">忘記</button><button class="r1" data-act="orate" data-k="1">模糊</button><button class="r2" data-act="orate" data-k="2">記得</button></div>`
+   <div class="rate" style="margin-top:18px"><button class="r0" data-act="orate" data-k="0">忘記</button><button class="r1" data-act="orate" data-k="1">模糊</button><button class="r2" data-act="orate" data-k="2">記得</button></div>
+   <button class="btn learnBtn" data-act="olearn">${learned(pw(top.k))?'↺ 取消已學會（放回字卡）':'✓ 標記為已學會（不再出現在字卡）'}</button>`
    :`<div class="empty">單字庫裡沒有「${esc(top.k)}」。<div style="margin-top:12px"><button class="btn pri" data-act="addPre" data-k="${esc(top.k)}">＋ 加入並自動補齊</button></div></div>`}
  else if(isG){const g=findGram(top.k);title='文法';
   body=g?`<div class="ctop" style="margin-top:4px"><span class="tag acc">${esc(g.cat)}</span><span class="tag">${esc(g.level)}</span>${stTag(P.g[g.title])}${starBtn(g.title,true)}</div><div class="gtitle">${esc(g.title)}</div>${gramBody(g)}
@@ -968,6 +982,10 @@ document.addEventListener('click',async ev=>{
   case 'gprev':gGo(-1);break;case 'gnext':gGo(1);break;
   case 'gshuffle':S.gdeck=null;S.flip=false;render();break;
   case 'lstat':S.lstat=key;S.lpage=1;render();break;
+  case 'learn':{const kk=S.tab==='review'?S.revKey:S.deck[S.idx];if(!kk)break;toggleLearned(kk);toast(`「${WM.get(kk)?.word||kk}」已學會，不再出現在字卡（可在 總覽 → ✓ 已學會 放回）`,3200);
+   if(S.tab==='review'){S.revKey=null;S.flip=false;render()}else{S.deck.splice(S.idx,1);if(S.idx>=S.deck.length)S.idx=0;S.flip=false;S.anim='L';render()}break}
+  case 'unlearn':{ev.stopPropagation();toggleLearned(key);toast(`「${WM.get(key)?.word||key}」已放回字卡`);buildDeck(true);render();break}
+  case 'olearn':{const top=S.stack[S.stack.length-1];const on=toggleLearned(top.k);toast(on?'已標記為已學會，不再出現在字卡':'已放回字卡');buildDeck(true);renderOv();break}
   case 'more':S.lpage++;render();break;
   case 'mnemoGo':S.qOpen=true;mnemoRun();break;
   case 'mnemoStop':if(S.mnemo)S.mnemo.run=false;render();break;
@@ -1055,9 +1073,23 @@ document.addEventListener('click',e=>{if(swallow&&e.target.closest('.scroll')){e
 document.addEventListener('wheel',e=>{const r=e.target.closest('.scroll');if(!r||r.scrollWidth<=r.clientWidth)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){const before=r.scrollLeft;r.scrollLeft+=e.deltaY;if(r.scrollLeft!==before)e.preventDefault()}},{passive:false});
 document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('.scroll'))e.preventDefault()});}
 
+/* ========= users ========= */
+function paintUser(){const b=$('bUser');if(b){b.textContent='👤 '+U().name;b.setAttribute('aria-label',`目前使用者 ${U().name}，點一下切換`)}}
+function loadLocalProgress(){P=Object.assign({w:{},g:{}},ls(U().ls)||{});if(CUR!=='hank'){const h=ls(USERS.hank.ls)||{};P.del=Object.assign({},h.del||{},P.del||{});P.imported=1}}
+async function switchUser(to){
+ if(to===CUR||!USERS[to])return;
+ clearTimeout(saveT);ls(U().ls,P);for(let i=0;flushing&&i<100;i++)await new Promise(r=>setTimeout(r,100));try{await flush()}catch(e){}
+ CUR=to;ls('lex2.user',to);dirty.clear();loadLocalProgress();paintUser();
+ S.quiz=null;S.gquiz=null;S.gdeck=null;S.revKey=null;S.stack=[];renderOv();buildDeck();render();
+ toast(`已切換到 ${U().name} 的學習進度`);
+ if(cloudOn()){setStatus(`載入 ${U().name} 的雲端進度…`);await loadCloudProgress();buildDeck(true);render();setStatus(`${U().name}・${W.length.toLocaleString()} 字・${G.length} 個文法`,true)}
+}
+$('bUser').onclick=()=>switchUser(CUR==='hank'?'dia':'hank');
+
 /* ========= boot ========= */
 (async()=>{
- P=Object.assign({w:{},g:{}},ls('lex2.progress')||{});
+ {const u=ls('lex2.user');if(USERS[u])CUR=u}
+ loadLocalProgress();paintUser();
  await IDB.open();
  const [cw,cg]=await Promise.all([IDB.get('words'),IDB.get('gram')]);
  if(cg&&cg.rows)indexGram(cg.rows);
