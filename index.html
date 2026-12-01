@@ -164,6 +164,38 @@ button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:n
 .dict{display:flex;gap:8px;flex-wrap:wrap}
 .dict a{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 13px;text-decoration:none;color:var(--ink);font-size:14px;min-height:40px;display:inline-flex;align-items:center;box-shadow:var(--shadow)}
 .formula{background:var(--accS);color:var(--ink);border-radius:16px;padding:14px 16px;font-family:Newsreader,Georgia,serif;font-size:18.5px;line-height:1.45;border:1px solid color-mix(in srgb,var(--acc) 18%,transparent)}
+.rich{font-size:15.5px;line-height:1.65}
+.rich .rp{margin:0 0 10px}
+.rich .rh{font-size:14px;font-weight:700;color:var(--ink);margin:18px 0 8px;padding-left:10px;border-left:3px solid var(--acc)}
+.rich .rl{margin:0 0 10px;padding-left:22px}.rich .rl li{margin:4px 0}
+.rich b{color:var(--acc);font-weight:700}
+.rich .blank{color:var(--mute);letter-spacing:-2px}
+.rtw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.rt{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}
+.rt th,.rt td{padding:9px 11px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+.rt thead th{border-top:0;background:var(--accS);color:var(--acc);font-size:12.5px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.rt tbody th{font-weight:600;color:var(--ink);background:var(--card2)}
+.rt tbody th:first-child{font-family:Newsreader,Georgia,serif;font-size:15.5px;font-weight:500}
+.rt.cmp tbody th:first-child{font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap}
+.rt.cmp thead th:not(:first-child){font-family:Newsreader,Georgia,serif;font-size:16px;text-transform:none;letter-spacing:0}
+.rt td+td,.rt th+td{border-left:1px solid var(--line)}
+.rt.cmp tbody th:first-child{width:24%}
+@media (max-width:560px){
+ .rt th,.rt td{padding:8px 9px}
+ .rt.stk thead{display:none}
+ .rt.stk,.rt.stk tbody{display:block}
+ .rt.stk tbody tr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-top:1px solid var(--line)}
+ .rt.stk tbody th,.rt.stk tbody td{display:block;min-width:0}
+ .rt.stk tbody tr:first-child{border-top:0}
+ .rt.stk tbody th{grid-column:1/-1;border-top:0}
+ .rt.stk tbody td{border-top:1px solid var(--line)}
+ .rt.stk tbody td:nth-child(2){border-left:0}
+ .rt.stk td::before{content:attr(data-l);display:block;font-size:11.5px;font-weight:700;color:var(--acc);letter-spacing:.03em;margin-bottom:2px}
+}
+.formula .fl{margin:0;padding:0;list-style:none}.formula .fl li{padding:5px 0;border-top:1px dashed color-mix(in srgb,var(--acc) 25%,transparent)}.formula .fl li:first-child{border-top:0;padding-top:0}.formula .fl li:last-child{padding-bottom:0}
+.exg{display:inline-block;margin:14px 0 4px;padding:3px 10px;border-radius:999px;background:var(--accS);color:var(--acc);font-size:12.5px;font-weight:700}
+.exg:first-child{margin-top:0}
+.exg+.ex{border-top:0;padding-top:4px}
 .mist div{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .mist div:first-child{border-top:0;padding-top:0}
 .tok{cursor:pointer;border-bottom:1.5px dotted var(--wa);border-radius:2px}
@@ -284,6 +316,26 @@ let dirty=new Set(),saveT=null,loading=false;
 /* ========= utils ========= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 文法「核心說明」輕量排版：## 小標題、| 表格 |、- 條列、1. 編號、**粗體**；沒有標記的舊資料照原樣顯示 */
+const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/___+/g,'<span class="blank">＿＿</span>');
+const plainText=s=>String(s||'').split(/\n/).filter(l=>!/^\s*\|?\s*:?-{3,}/.test(l)).join(' ').replace(/^#{1,3}\s+|\*\*/gm,'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ').trim();
+function richText(src){
+ const L=String(src||'').split(/\n/);let out='',i=0;
+ const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+ while(i<L.length){
+  const l=L[i].trim();
+  if(!l){i++;continue}
+  if(/^#{1,3}\s+/.test(l)){out+=`<h4 class="rh">${inl(l.replace(/^#{1,3}\s+/,''))}</h4>`;i++;continue}
+  if(l.startsWith('|')){const rows=[];while(i<L.length&&L[i].trim().startsWith('|')){const t=L[i].trim();if(!/^\|?\s*:?-{3,}/.test(t))rows.push(cells(t));i++}
+   const [h,...b]=rows;const cmp=!h[0];const stk=!cmp&&h.length>=3;
+   out+=`<div class="rtw"><table class="rt${cmp?' cmp':''}${stk?' stk':''}" style="--n:${Math.max(1,h.length-1)}"><thead><tr>${h.map(c=>`<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${b.map(r=>`<tr>${h.map((_,j)=>`<${j===0?'th scope="row"':`td data-l="${esc(h[j])}"`}>${inl(r[j]||'')}</${j===0?'th':'td'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;continue}
+  if(/^[-•]\s+/.test(l)){let it='';while(i<L.length&&/^[-•]\s+/.test(L[i].trim())){it+=`<li>${inl(L[i].trim().replace(/^[-•]\s+/,''))}</li>`;i++}out+=`<ul class="rl">${it}</ul>`;continue}
+  if(/^\d+[.、)]\s*/.test(l)){let it='';while(i<L.length&&/^\d+[.、)]\s*/.test(L[i].trim())){it+=`<li>${inl(L[i].trim().replace(/^\d+[.、)]\s*/,''))}</li>`;i++}out+=`<ol class="rl">${it}</ol>`;continue}
+  out+=`<p class="rp">${inl(l)}</p>`;i++;
+ }
+ return out;
+}
+const formulaHTML=f=>{const parts=String(f||'').split(/\s*[；;]\s*/).filter(Boolean);return parts.length>1?`<ul class="fl">${parts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:esc(f)};
 const today=()=>Math.floor((Date.now()+8*3600e3)/864e5);
 const isoDay=d=>new Date(d*864e5).toISOString().slice(0,10);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -335,7 +387,7 @@ function rowToWord(v,row){
 function rowToGram(v,row){
  const g=i=>String(v[i]??'').trim();
  const t=g(0);if(!t)return null;
- const exs=g(5).split(/\n+/).filter(Boolean).map(l=>{const p=l.split(/\s*‖\s*/);return {e:p[0]||'',z:p[1]||''}});
+ let grp='';const exs=[];for(const l of g(5).split(/\n+/).map(x=>x.trim()).filter(Boolean)){if(/^#{1,3}\s+/.test(l)){grp=l.replace(/^#{1,3}\s+/,'');continue}const p=l.split(/\s*‖\s*/);exs.push({e:p[0]||'',z:p[1]||'',grp})}
  const qs=g(10).split(/\n+/).filter(Boolean).map(l=>{const p=l.split(/\s+\|\s+/);if(p.length<4)return null;const opts=p[1].split(/\s+\/\s+/).map(x=>x.trim()).filter(Boolean);return opts.includes(p[2].trim())?{q:p[0],opts,a:p[2].trim(),why:p[3]}:null}).filter(Boolean);
  const refs=g(11).split(/\n+/).filter(Boolean).map(l=>{const p=l.split(/\s+\|\s+/);return {n:p[0],u:safeUrl(p[1])}}).filter(r=>r.u);
  let re=null;if(g(7)){try{re=new RegExp(g(7),'i')}catch(e){re=null}}
@@ -504,7 +556,8 @@ Base explanations on authoritative references (Cambridge Grammar, Oxford Practic
 Existing grammar titles you may reference in relatedGrammar (use exact titles only): ${G.map(g=>g.title).join(' | ')}
 Return ONLY JSON:
 {"valid":true,"title":"中文名稱 English Name","category":"one of ${GCATS.join('/')}","level":"A2|B1|B2|C1","formula":"structure formula","explanation":"2-4 sentence Chinese explanation","examples":[{"en":"","zh":""},{"en":"","zh":""},{"en":"","zh":""}],"mistakes":["✗ wrong → ✓ right（中文說明）","✗ … → ✓ …（…）"],"pattern":"JavaScript regex source (no slashes, case-insensitive) that detects this structure in a sentence, or empty string","relatedWords":["4-6 English words often used with this grammar"],"relatedGrammar":["exact existing titles"],"practice":[{"q":"sentence with ____","options":["","",""],"answer":"must equal one option","why":"Chinese explanation"},{"q":"","options":["","",""],"answer":"","why":""}],"refQuery":"short English search keywords for Cambridge Grammar"}
-Set "valid": false if this is not a grammar topic.`}
+Set "valid": false if this is not a grammar topic.
+If the topic compares two or more forms (e.g. "some vs any", "few vs a few"), "explanation" may use light markup on separate lines (\n): "## 小標題", a pipe table such as "| | some | any |\n| --- | --- | --- |\n| 肯定句 | 主要用法 | 只用於「任何一個」 |", "- 條列", "1. 編號", and **粗體**. Good sections: 總比較, 可以互換只差語氣, 換了意思就變, 判斷口訣. For comparison topics "examples" items may carry "group" (a short Chinese heading) to group sentences.`}
 async function askJSON(prompt){
  if(!sample)throw {code:'no_sample'};
  let v;
@@ -524,7 +577,7 @@ function gramRowFrom(j){
  const prac=(j.practice||[]).filter(p=>p&&p.q&&Array.isArray(p.options)&&p.options.map(T).includes(T(p.answer))).map(p=>`${T(p.q)} | ${p.options.map(T).join(' / ')} | ${T(p.answer)} | ${T(p.why)}`).join('\n');
  const rg=(j.relatedGrammar||[]).map(T).filter(t=>GM.has(t)).join(', ');
  const q=T(j.refQuery)||T(j.title).replace(/[^\x20-\x7e]/g,' ').trim();
- return [T(j.title),GCATS.includes(j.category)?j.category:'連接詞與句型',T(j.level),T(j.formula),T(j.explanation),(j.examples||[]).filter(x=>x&&x.en).map(x=>`${T(x.en)} ‖ ${T(x.zh)}`).join('\n'),(j.mistakes||[]).map(T).join('\n'),pat,(j.relatedWords||[]).map(T).join(', '),rg,prac,`Cambridge Grammar: ${q} | https://www.google.com/search?q=${encodeURIComponent('site:dictionary.cambridge.org/grammar '+q)}`,isoDay(today())].map(x=>typeof x==='string'&&/^[=+]/.test(x)?"'"+x:x);
+ return [T(j.title),GCATS.includes(j.category)?j.category:'連接詞與句型',T(j.level),T(j.formula),T(j.explanation),(()=>{let gp='';return (j.examples||[]).filter(x=>x&&x.en).map(x=>{const h=T(x.group)&&T(x.group)!==gp?`## ${gp=T(x.group)}\n`:'';return `${h}${T(x.en)} ‖ ${T(x.zh)}`}).join('\n')})(),(j.mistakes||[]).map(T).join('\n'),pat,(j.relatedWords||[]).map(T).join(', '),rg,prac,`Cambridge Grammar: ${q} | https://www.google.com/search?q=${encodeURIComponent('site:dictionary.cambridge.org/grammar '+q)}`,isoDay(today())].map(x=>typeof x==='string'&&/^[=+]/.test(x)?"'"+x:x);
 }
 
 /* ========= deck ========= */
@@ -740,16 +793,16 @@ function vGTopics(){
  const q=k(S.gq);const list=G.filter(g=>!q||k(g.title).includes(q)||g.expl.includes(S.gq)||k(g.formula).includes(q));
  const cats=[...new Set(list.map(g=>g.cat))].sort((a,b)=>(GCATS.indexOf(a)+99)%99-(GCATS.indexOf(b)+99)%99);
  return `<div class="ph"><h1>文法目錄</h1><span>${G.length} 個主題</span></div><input class="inp" placeholder="搜尋文法（例如：假設、被動、relative）" value="${esc(S.gq)}" data-act="gq" aria-label="搜尋文法">
- ${cats.map(c=>`<div class="gcat">${esc(c)}</div><div class="list">${list.filter(g=>g.cat===c).map(g=>`<div class="li" data-act="gram" data-k="${esc(g.title)}"><span class="pill ${gstate(g.title)}"></span><div class="tx"><div style="font-weight:500">${esc(g.title)}</div><div class="m">${esc(g.formula||g.expl||'（待補）')}</div></div><span class="lvl">${esc(g.level)}</span>${starBtn(g.title,true)}</div>`).join('')}</div>`).join('')}`;
+ ${cats.map(c=>`<div class="gcat">${esc(c)}</div><div class="list">${list.filter(g=>g.cat===c).map(g=>`<div class="li" data-act="gram" data-k="${esc(g.title)}"><span class="pill ${gstate(g.title)}"></span><div class="tx"><div style="font-weight:500">${esc(g.title)}</div><div class="m">${esc(g.formula||plainText(g.expl).slice(0,80)||'（待補）')}</div></div><span class="lvl">${esc(g.level)}</span>${starBtn(g.title,true)}</div>`).join('')}</div>`).join('')}`;
 }
 function gramBody(g){
  const exWords=new Set();
  const hits=[];if(g.re){for(const w of W){if(hits.length>=6)break;const t=[...w.ex.map(x=>x.e),w.quote].filter(Boolean).find(s=>g.re.test(s));if(t)hits.push([w,t])}}
  return `
  ${g.pending?`<div class="note warn">這個文法主題內容尚未補齊。${sample&&mcp?`<button class="btn pri" data-act="genrich" data-k="${esc(g.title)}" style="margin-left:6px">AI 補齊</button>`:''}</div>`:''}
- ${g.formula?`<div class="sec"><h3>結構公式</h3><div class="formula">${esc(g.formula)}</div></div>`:''}
- ${g.expl?`<div class="sec"><h3>核心說明</h3><div>${esc(g.expl)}</div></div>`:''}
- ${g.ex.length?`<div class="sec"><h3>例句・點虛線字看單字卡</h3>${g.ex.map(x=>`<div class="ex"><div class="e">${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}</div>`:''}
+ ${g.formula?`<div class="sec"><h3>結構公式</h3><div class="formula">${formulaHTML(g.formula)}</div></div>`:''}
+ ${g.expl?`<div class="sec"><h3>核心說明</h3><div class="rich">${richText(g.expl)}</div></div>`:''}
+ ${g.ex.length?`<div class="sec"><h3>例句・點虛線字看單字卡</h3>${g.ex.map((x,i)=>`${x.grp&&(i===0||g.ex[i-1].grp!==x.grp)?`<div class="exg">${esc(x.grp)}</div>`:''}<div class="ex"><div class="e">${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}</div>`:''}
  ${g.mist.length?`<div class="sec"><h3>常見錯誤</h3><div class="mist">${g.mist.map(m=>`<div>${esc(m)}</div>`).join('')}</div></div>`:''}
  ${g.rw.length?`<div class="sec"><h3>相關單字</h3><div class="chips">${g.rw.map(x=>{const w=WM.get(k(x))||lookupWord(x);return w?`<button class="chip wl" data-act="word" data-k="${esc(k(w.word))}">${esc(x)}</button>`:`<button class="chip add" data-act="addPre" data-k="${esc(x)}">＋ ${esc(x)}</button>`}).join('')}</div></div>`:''}
  ${hits.length?`<div class="sec"><h3>單字庫裡用到這個文法的例句</h3>${hits.map(([w,t])=>`<div class="ex"><div class="e">${esc(t)}</div><button class="chip wl" style="margin-top:4px" data-act="word" data-k="${esc(k(w.word))}">${esc(w.word)}・${esc(w.mean.slice(0,18))}</button></div>`).join('')}</div>`:''}
