@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-title" content="Lexicon">
+<title>Lexicon Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ld0:#ffffff;--ld1:#f4f4f2;--ld2:#14151a;--ld3:#6c6f78;--ld4:#a3a6ad;--ld5:#e7e7e9;--ld6:#ffffff;--ld7:#fbfbfa;--ld8:#f2f2f3;--ld9:rgba(53,48,154,.08);--ld10:0 1px 2px rgba(20,21,26,.06);--ld11:0 24px 48px -24px rgba(20,21,26,.28);--ld12:#ee4a2c;--ld13:#35309a;--ld14:#fff0eb;--ld15:#efeefb;--ld16:#0f8a4f;--ld17:#d32f2f;--ld18:#b26a00;--ld19:#fff6e3;--ld20:#fdecec;--ld21:#e9f8f0;--ld22:#fdeded}
+:root.dk{--ld0:#0b0c0f;--ld1:#121318;--ld2:#ecedf0;--ld3:#9095a0;--ld4:#5d626d;--ld5:#23252c;--ld6:#16171c;--ld7:#1c1d23;--ld8:#1f2127;--ld9:rgba(156,151,255,.07);--ld10:0 1px 2px rgba(0,0,0,.6);--ld11:0 24px 48px -20px rgba(0,0,0,.85);--ld12:#ff6d52;--ld13:#9c97ff;--ld14:#2a1510;--ld15:#1b1a3a;--ld16:#4fd394;--ld17:#ff7f7f;--ld18:#f2b65a;--ld19:#2a210f;--ld20:#351515;--ld21:#0f2a1c;--ld22:#351515}
+:root{color-scheme:light}:root.dk{color-scheme:dark}
+/*
+VOICE: calm, crafted study companion; one card at a time, quiet chrome, confident type.
+IDEA: a library index-card file — ruled cards stacked in a drawer, flipped one by one.
+PICTURE: the live flashcard, large, with the deck's depth visible behind it.
+COLOUR and TYPE: paper white / graphite night; vermilion for 單字, ultramarine for 文法. Newsreader for English, Noto Sans TC for Chinese and UI.
+LAYOUT: one 680px column, glass top bar with mode switch, card centre, floating thumb-reach dock.
+*/
+:root{
+--bg:var(--ld0);--bg2:var(--ld1);
+--ink:var(--ld2);--mute:var(--ld3);--faint:var(--ld4);
+--line:var(--ld5);--card:var(--ld6);--card2:var(--ld7);--soft:var(--ld8);
+--rule:var(--ld9);
+--shadow:var(--ld10);
+--lift:var(--ld11);
+--wa:var(--ld12);--ga:var(--ld13);
+--waS:var(--ld14);--gaS:var(--ld15);
+--acc:var(--wa);--accS:var(--waS);--accSoft:var(--waS);
+--ok:var(--ld16);--bad:var(--ld17);--warn:var(--ld18);--gold:#f0a500}
+body[data-mode=g],.ov[data-mode=g]{--acc:var(--ga);--accS:var(--gaS);--accSoft:var(--gaS)}
+.ov[data-mode=w]{--acc:var(--wa);--accS:var(--waS);--accSoft:var(--waS)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(104px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+html{-webkit-tap-highlight-color:transparent}*{-webkit-tap-highlight-color:transparent}:focus:not(:focus-visible){outline:none}
+.card,.card *{-webkit-touch-callout:none}.card{outline:none}.card ::selection{background:transparent}
+a{color:var(--acc)}
+.en{font-family:Newsreader,Georgia,serif}
+.wrap{max-width:680px;margin:0 auto;padding:0 18px}
+
+/* ---- top bar ---- */
+.band{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(18px);backdrop-filter:saturate(1.4) blur(18px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 0 8px;flex-wrap:nowrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;white-space:nowrap}
+.logo{width:36px;height:36px;border-radius:10px;display:block;box-shadow:0 0 0 1px var(--line),0 6px 14px -8px rgba(0,0,0,.4)}
+.brand .nm{font:600 21px/1 Newsreader,Georgia,serif;letter-spacing:-.01em}
+.brand .nm em{font-style:italic;font-weight:400;color:var(--mute);margin-left:4px}
+.ib{border:1px solid var(--line);background:var(--card);color:var(--ink);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;box-shadow:var(--shadow);transition:transform .15s}
+.ib:active{transform:scale(.94)}
+.ib svg{width:19px;height:19px}
+.ib.pri{background:var(--acc);border-color:transparent;color:#fff}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:13px;padding:3px;margin:0 0 6px}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:10px;background:var(--card);box-shadow:var(--shadow),0 4px 12px -6px rgba(0,0,0,.25);transition:transform .32s cubic-bezier(.3,.7,.2,1)}
+body[data-mode=g] .seg::before{transform:translateX(100%)}
+.seg button{position:relative;border:0;background:transparent;color:var(--mute);padding:6px 0;min-height:36px;font-weight:500;font-size:15px;border-radius:10px;display:flex;gap:8px;align-items:center;justify-content:center}
+.seg button[aria-pressed=true]{color:var(--ink);font-weight:700}
+.seg button i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+#mW[aria-pressed=true] i{background:var(--wa)}#mG[aria-pressed=true] i{background:var(--ga)}
+.sub{display:flex;gap:8px;align-items:center;padding:0 0 6px;font-size:12px;color:var(--mute);flex-wrap:nowrap;min-height:28px}
+#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--faint);display:inline-block}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.prog{height:3px;background:var(--soft);border-radius:3px;overflow:hidden;flex:1 1 100px;max-width:180px}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.sync{margin-left:auto;flex:none;white-space:nowrap;border:0;background:transparent;color:var(--acc);font-size:13px;font-weight:500;padding:4px 2px;min-height:32px}
+
+/* ---- page ---- */
+main{padding-top:14px}
+button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:nowrap}
+.opt,.pv button,.note .btn{white-space:normal}
+.ctop{flex-wrap:nowrap;overflow:hidden}.ctop .tag{flex:none}
+@media (max-width:380px){.brand .nm em{display:none}.brand .nm{font-size:20px}.ib{width:38px;height:38px}.wrap{padding:0 14px}.scroll{margin:0 -14px;padding:2px 14px 4px}.card{padding:18px 16px}.stats{gap:6px}.stat{padding:10px}.head{font-size:clamp(38px,12vw,56px)}.rate button{font-size:15px}}
+@media (max-width:340px){.brand .nm{display:none}}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 12px}
+.ph h1{font-size:26px;white-space:nowrap;line-height:1.1;margin:0;font-weight:700;letter-spacing:.01em}
+.ph span{font-size:13px;color:var(--mute);white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sel,.inp{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-height:42px;font-size:15px;box-shadow:var(--shadow)}
+.inp{width:100%;font-size:16px}
+.inp:focus,.sel:focus{outline:2px solid var(--acc);outline-offset:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 16px;min-height:44px;font-size:15px;font-weight:500;box-shadow:var(--shadow);transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--acc);border-color:transparent;color:#fff;box-shadow:0 8px 18px -10px var(--acc)}
+.btn.ghost{background:transparent;box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.ib:focus-visible,.seg button:focus-visible,.chip:focus-visible,.nav button:focus-visible,.opt:focus-visible,.stat:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.muted{color:var(--mute)}.small{font-size:13px}
+.note{border-radius:14px;padding:12px 14px;background:var(--soft);font-size:14px;margin:10px 0}
+.note.warn{background:var(--ld19)}.note.err{background:var(--ld20)}
+.scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 4px;scroll-snap-type:x proximity}
+.scroll::-webkit-scrollbar{display:none}
+.scroll .chip{flex:none;scroll-snap-align:start}
+.scroll{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}.scroll.dragging{cursor:grabbing;scroll-snap-type:none}.scroll.dragging .chip{pointer-events:none}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:nowrap}
+.tools .btn{flex:none;min-height:42px;padding:6px 14px}
+.tools .sel{flex:1}
+
+/* ---- flashcard ---- */
+.stage{margin:14px 0 0;position:relative;perspective:1400px;isolation:isolate}
+.stage::before,.stage::after{content:"";position:absolute;left:14px;right:14px;top:0;bottom:-8px;border-radius:24px;background:var(--card2);border:1px solid var(--line);z-index:-1}
+.stage::after{left:28px;right:28px;bottom:-16px;opacity:.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px 22px 18px;box-shadow:var(--lift);min-height:min(56vh,440px);display:flex;flex-direction:column;touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;overflow:hidden;cursor:pointer;transform-origin:center}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--acc)}
+.card.front{background:linear-gradient(var(--card),var(--card)) top/100% 64px no-repeat,repeating-linear-gradient(to bottom,transparent 0 33px,var(--rule) 33px 34px) 0 64px/100% 100%,var(--card)}
+.card.front::after{content:"";position:absolute;left:0;right:0;top:63px;height:1px;background:color-mix(in srgb,var(--wa) 30%,transparent)}
+.ctop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;position:relative;z-index:1}
+.tag{background:var(--soft);border-radius:999px;padding:3px 10px;color:var(--mute);font-weight:500}
+.tag.acc{background:var(--accS);color:var(--acc)}
+.star{margin-left:auto;border:0;background:transparent;font-size:24px;line-height:1;width:44px;height:40px;color:var(--faint);transition:transform .2s}
+.star.on{color:var(--gold)}.star:active{transform:scale(1.25)}
+.fmid{margin:auto 0;padding:26px 0 12px;text-align:center}
+.head{font-family:Newsreader,Georgia,serif;font-weight:600;font-size:clamp(44px,13vw,68px);line-height:1.2;letter-spacing:-.015em;margin:0 0 6px;white-space:nowrap;overflow:hidden;max-width:100%}
+.ipa{color:var(--mute);font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:nowrap;white-space:nowrap}.ipa>span{overflow:hidden;text-overflow:ellipsis}
+.spk{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;width:40px;height:40px;display:inline-grid;place-items:center;box-shadow:var(--shadow)}
+.spk svg{width:17px;height:17px}
+.fex{padding:14px 16px;border-radius:16px;background:var(--bg2);font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.45;position:relative;text-align:left}
+.fex .hint{display:block;font-family:"Noto Sans TC",sans-serif;font-size:12px;color:var(--mute);margin-top:6px}
+.peek{position:absolute;left:0;right:0;bottom:100%;margin-bottom:8px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:14px;font:15px/1.5 "Noto Sans TC",sans-serif;box-shadow:var(--lift)}
+.flipHint{display:flex;justify-content:center;gap:6px;align-items:center;margin-top:14px;font-size:12px;color:var(--faint)}
+.bhead{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;margin-top:12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.bhead .en{white-space:nowrap;overflow:hidden;max-width:100%;font-size:34px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.counter{display:flex;justify-content:space-between;align-items:center;margin-top:26px;font-size:13px;color:var(--mute)}
+.bar2{height:3px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:6px}.bar2 i{display:block;height:100%;background:var(--acc)}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.rate button{border:1px solid var(--line);border-radius:16px;padding:10px 4px;min-height:58px;background:var(--card);font-weight:700;line-height:1.2;box-shadow:var(--shadow);transition:transform .15s}
+.rate button:active{transform:translateY(1px) scale(.98)}
+.rate button small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:3px}
+.rate .r0{color:var(--bad)}.rate .r1{color:var(--warn)}.rate .r2{color:var(--ok)}
+.navx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+
+/* ---- detail sections ---- */
+.sec{margin-top:20px}
+.sec h3{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--acc);margin:0 0 8px;letter-spacing:.06em}
+.sec h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.mean{font-size:21px;font-weight:500;line-height:1.5}
+.ex{padding:10px 0;border-top:1px solid var(--line)}
+.ex:first-of-type{border-top:0;padding-top:0}
+.ex .e{font-family:Newsreader,Georgia,serif;font-size:18.5px;line-height:1.45}
+.ex .z{color:var(--mute);font-size:14.5px;margin-top:2px}
+.ex .spk{width:30px;height:30px;vertical-align:-6px;margin-left:4px}.ex .spk svg{width:14px;height:14px}
+.sense{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.sense:first-child{border-top:0;padding-top:0}
+.sense b{display:inline-block;color:var(--acc);font:italic 500 14px Newsreader,serif;margin-right:8px;min-width:26px}
+.sense .def{font-family:Newsreader,Georgia,serif;color:var(--mute);font-size:16px}
+.sense .sx{font-family:Newsreader,Georgia,serif;font-style:italic;font-size:16px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;font-size:14px;min-height:36px;transition:transform .15s}
+.chip:active{transform:scale(.96)}
+.chip.gl{border-color:transparent;color:var(--ga);background:var(--gaS);font-weight:500}
+.chip.wl{border-color:transparent;color:var(--wa);background:var(--waS);font-weight:500}
+.chip.add{border-style:dashed;color:var(--mute);background:transparent}
+.quote{border-left:3px solid var(--acc);padding:2px 0 2px 14px}
+.quote .e{font-family:Newsreader,Georgia,serif;font-style:italic;font-size:18.5px;line-height:1.45}
+.dict{display:flex;gap:8px;flex-wrap:wrap}
+.dict a{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 13px;text-decoration:none;color:var(--ink);font-size:14px;min-height:40px;display:inline-flex;align-items:center;box-shadow:var(--shadow)}
+.formula{background:var(--accS);color:var(--ink);border-radius:16px;padding:14px 16px;font-family:Newsreader,Georgia,serif;font-size:18.5px;line-height:1.45;border:1px solid color-mix(in srgb,var(--acc) 18%,transparent)}
+.mist div{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.mist div:first-child{border-top:0;padding-top:0}
+.tok{cursor:pointer;border-bottom:1.5px dotted var(--wa);border-radius:2px}
+.tok:hover{background:var(--waS)}
+
+/* ---- stats & lists ---- */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.stat{border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--card);text-align:left;box-shadow:var(--shadow)}
+.stat b{display:block;font:600 clamp(24px,7vw,32px)/1.05 Newsreader,Georgia,serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.stat[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.stat[aria-pressed=true] b{color:var(--acc)}
+.meter{height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin:6px 0 14px}
+.meter i{display:block;height:100%;background:var(--acc);border-radius:8px}
+.list{border-top:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.li:active{background:var(--soft)}
+.li .w{font-family:Newsreader,Georgia,serif;font-size:20px;font-weight:600}
+.li .m{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .tx{flex:1}
+.lvl{font-size:11.5px;border-radius:7px;padding:2px 8px;background:var(--soft);color:var(--mute);white-space:nowrap;font-weight:500}
+.pill{width:9px;height:9px;border-radius:50%;flex:none;background:var(--line)}
+.pill.l{background:var(--warn)}.pill.m{background:var(--ok)}
+.gcat{margin:22px 0 4px;font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.06em}
+
+/* ---- quiz ---- */
+.q{font-size:clamp(34px,9vw,48px);font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.1;margin:14px 0 6px;letter-spacing:-.01em}
+.qz{font-size:19px;line-height:1.5;margin:12px 0}
+.opts{display:grid;gap:8px}
+.opt{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:13px 16px;text-align:left;min-height:54px;font-size:16px;box-shadow:var(--shadow);transition:transform .15s}
+.opt:active{transform:scale(.99)}
+.opt.right{border-color:var(--ok);background:var(--ld21);color:var(--ok);font-weight:500}
+.opt.wrong{border-color:var(--bad);background:var(--ld22);color:var(--bad)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--lift)}
+
+/* ---- dock ---- */
+.nav{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:saturate(1.5) blur(20px);backdrop-filter:saturate(1.5) blur(20px);border:1px solid var(--line);border-radius:24px;box-shadow:var(--lift)}
+.nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;gap:4px}
+.nav button{border:0;background:transparent;border-radius:18px;padding:7px 2px;min-height:56px;font-size:11.5px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:background .2s,color .2s}
+.nav button svg{width:22px;height:22px}
+.nav button[aria-current=true]{color:var(--acc);background:var(--accS);font-weight:700}
+.badge{background:var(--acc);color:#fff;border-radius:999px;font-size:10.5px;padding:0 6px;margin-left:3px;font-weight:700}
+
+/* ---- overlay ---- */
+.ov{position:fixed;inset:0;background:var(--bg);z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;animation:ovIn .22s ease}
+@keyframes ovIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ov .band{border-bottom:1px solid var(--line)}
+.ov .band::after{content:"";display:block;height:3px;background:var(--acc)}
+.ov .bar{padding:10px 18px;max-width:680px}
+.ov .ttl{font-weight:700;margin-right:auto;font-size:15px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov .back{width:auto;padding:0 12px;font-size:14px;gap:4px;display:flex;align-items:center;max-width:55%;overflow:hidden;white-space:nowrap}
+.ov main{padding-bottom:48px}
+.gtitle{font-size:clamp(28px,7.5vw,38px);font-weight:700;line-height:1.15;margin:8px 0 10px;text-wrap:balance;letter-spacing:.005em}
+.card .gtitle{margin-top:0}
+.toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:14px;z-index:60;max-width:90vw;box-shadow:var(--lift);animation:ovIn .2s ease}
+.radio{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.radio button[aria-pressed=true]{background:var(--acc);border-color:transparent;color:#fff}
+textarea.inp{min-height:120px;resize:vertical;font-family:Newsreader,"Noto Sans TC",serif;font-size:18px}
+.pv{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px;background:var(--card);box-shadow:var(--shadow)}
+.pv .en{font-size:23px;font-weight:600}
+.empty{padding:48px 10px;text-align:center;color:var(--mute)}
+.empty .big{font:italic 600 54px/1 Newsreader,serif;color:var(--acc);display:block;margin-bottom:10px}
+@media (min-width:700px){.card{padding:26px 32px 24px}.wrap{padding:0 24px}.scroll{margin:0 -24px;padding:2px 24px 4px}}
+@media (prefers-reduced-motion:no-preference){
+ .card.anim{animation:flipIn .42s cubic-bezier(.2,.75,.25,1)}
+ @keyframes flipIn{0%{transform:rotateY(-88deg) scale(.96);opacity:.4}100%{transform:none;opacity:1}}
+ .card.slideL{animation:slideL .32s cubic-bezier(.2,.75,.25,1)}@keyframes slideL{from{transform:translateX(40px) rotate(1.5deg);opacity:0}to{transform:none;opacity:1}}
+ .card.slideR{animation:slideR .32s cubic-bezier(.2,.75,.25,1)}@keyframes slideR{from{transform:translateX(-40px) rotate(-1.5deg);opacity:0}to{transform:none;opacity:1}}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="w">
+<header class="band"><div class="wrap">
+  <div class="bar">
+    <div class="brand"><img class="logo" src="icon-96.png" alt="" width="36" height="36"><span class="nm">Lexicon<em>Studio</em></span></div>
+    <button class="ib" id="bTheme" aria-label="切換深色／淺色模式"></button>
+    <button class="ib" id="bSearch" aria-label="搜尋"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    <button class="ib pri" id="bAdd" aria-label="新增"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div class="seg" role="group" aria-label="切換模式"><button id="mW" aria-pressed="true"><i></i>單字</button><button id="mG" aria-pressed="false"><i></i>文法</button></div>
+  <div class="sub"><span class="dot" id="dot"></span><span id="status">準備中…</span><span class="prog" id="progWrap" hidden><i id="prog"></i></span><button class="sync" id="bSync" aria-label="與 Google 試算表同步">↻ 同步</button></div>
+</div></header>
+<main class="wrap" id="view"><div class="empty">載入單字卡中…</div></main>
+<nav class="nav"><div class="wrap" id="nav"></div></nav>
+<div id="ovRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+{
+/* ========= constants ========= */
+const SHEET_ID='130IBb6R021bajYyTzhXW-K6gGXUqyjhTiicsCT0rBLU';
+const SRV='Google Sheets';
+/* 獨立 PWA 設定：填入 Apps Script 網頁端點與 token；留空 = 只在 claude.ai 內使用 */
+const CFG={endpoint:'https://script.google.com/macros/s/AKfycbzF8hFAhxqZXVFVv36aX6zFBB4dplscKG1CTpQFwQYe4H-4l7gdBSnsRSKDdL9ZpMrgfg/exec',token:'hpkWjx678JNfSATKApZ563IRrdQBdUytRbYPJc4b'};
+const WS='單字詞庫', GS='文法庫', SYNC='雲端同步進度';
+const TOPICS=['財經新聞','科技數位','職場商務','行動決策','溝通表達','法律政策','健康醫療','環境自然','社會時事','旅遊文化','情感心理','生活日常'];
+const GCATS=['時態','語態','助動詞','條件與假設','子句','非謂語動詞','比較','形容詞與副詞','名詞與限定詞','代名詞','介系詞','連接詞與句型','書寫與英美差異'];
+const MEMTYPES=['字根拆解記憶','語境搭配記憶','近形對比記憶','諧音記憶','權威辭典語境記憶'];
+const IV=[1,2,4,7,15,30,60];
+const CHUNK=1000;
+const STOP=new Set('the a an and or but if of to in on at by for with from as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those there here not no so than then too very can could will would shall should may might must just also into out up over about what which who whom whose when where why how all any some each more most much many such own same other only one two'.split(' '));
+const ICON={
+ study:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="15" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg>',
+ review:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>',
+ list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+ quiz:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5v.01"/></svg>',
+ book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>',
+ spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'};
+
+/* ========= state ========= */
+let W=[],WM=new Map(),G=[],GM=new Map(),GRE=[];
+let P={w:{},g:{}};
+const S={mode:'w',tab:'study',deck:[],idx:0,flip:false,topic:'',scope:'all',
+ lq:'',ltopic:'',lstat:'all',lpage:1, gq:'', quiz:null, gquiz:null, stack:[], add:null, search:null};
+let mcp=null,sample=null,db=null,uid=null;
+let dirty=new Set(),saveT=null,loading=false;
+
+/* ========= utils ========= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>Math.floor((Date.now()+8*3600e3)/864e5);
+const isoDay=d=>new Date(d*864e5).toISOString().slice(0,10);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hasCJK=s=>/[㐀-鿿]/.test(s);
+const safeUrl=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const k=s=>String(s||'').trim().toLowerCase();
+function toast(msg,ms=2600){const r=$('toastRoot');r.innerHTML=`<div class="toast" role="status">${esc(msg)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>r.innerHTML='',ms)}
+function setStatus(t,on){$('status').textContent=t;if(on!==undefined)$('dot').classList.toggle('on',!!on)}
+function setProg(p){const w=$('progWrap');if(p==null){w.hidden=true;return}w.hidden=false;$('prog').style.width=Math.round(p*100)+'%'}
+function ls(key,val){try{if(val===undefined){const v=localStorage.getItem(key);return v?JSON.parse(v):null}localStorage.setItem(key,JSON.stringify(val))}catch(e){return null}}
+
+/* IndexedDB cache */
+const IDB={db:null,
+ open(){return new Promise(res=>{try{const r=indexedDB.open('lexicon2',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res(true)};r.onerror=()=>res(false)}catch(e){res(false)}})},
+ get(key){return new Promise(res=>{if(!this.db)return res(null);try{const q=this.db.transaction('kv').objectStore('kv').get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})},
+ set(key,v){return new Promise(res=>{if(!this.db)return res(false);try{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,key);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}})}};
+
+/* ========= parsing ========= */
+function cleanMeaning(s){
+ s=String(s||'').trim(); if(!s||/待補/.test(s))return {short:'',full:'',pending:true};
+ const segs=[],seen=new Set();
+ for(const line of s.split(/\n+/)){for(let seg of line.split(/\s*[；;]\s*/)){seg=seg.replace(/[。.\s]+$/,'').trim();if(!seg||!hasCJK(seg))continue;const n=seg.replace(/[\s，,、（）()]/g,'');if(seen.has(n))continue;seen.add(n);segs.push(seg)}}
+ return {short:segs.slice(0,3).join('；'),full:segs.slice(0,8).join('；'),pending:!segs.length};
+}
+function parseSenses(s){
+ const out=[],seen=new Set();
+ const lines=String(s||'').split(/\n+|；(?=\s*\()/).map(x=>x.trim()).filter(Boolean);
+ for(let l of lines){
+  let ex='';const m=l.match(/\[例[:：]\s*([^\]]+)\]/);if(m){ex=m[1].trim();l=l.replace(m[0],'').trim()}
+  let pos='';const pm=l.match(/^\(([^)]{1,14})\)\s*/);if(pm){pos=pm[1];l=l.slice(pm[0].length)}
+  let zh=l,en='';const parts=l.split(/\s+—\s+/);if(parts.length>=2){zh=parts[0].trim();en=parts.slice(1).join(' — ').trim()}
+  if(!hasCJK(zh)&&!en){en=zh;zh=''}
+  if(zh&&en&&k(zh)===k(en))en='';
+  const key=k(en||zh);if(!key||seen.has(key))continue;seen.add(key);
+  out.push({pos,zh,en,ex});
+ }
+ return out.slice(0,8);
+}
+function rowToWord(v,row){
+ const g=i=>String(v[i]??'').trim();
+ const w=g(0);if(!w)return null;
+ const aiMean=/^【AI】/.test(g(4));const mm=cleanMeaning(g(4).replace(/^【AI】/,''));
+ const ex=g(8).split(/\n+/).map(x=>x.trim()).filter(Boolean),exz=g(9).split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ return {row,word:w,topic:TOPICS.includes(g(1))?g(1):(g(1)||'生活日常'),ipa:g(2),pos:g(3),rawMean:g(4),mean:mm.short,meanFull:mm.full,pending:mm.pending,
+  memType:g(5),cue:g(6),story:g(7),ex:ex.slice(0,3).map((e,i)=>({e,z:exz[i]||''})),quote:g(13),quoteZh:g(14),src:g(15),srcUrl:safeUrl(g(16)),
+  roots:g(17),related:g(18),confusable:g(19),senses:parseSenses(g(20).replace(/【變化形】.*$/m,'')),forms:(g(20).match(/【變化形】(.*)$/m)||[])[1]||'',
+  aiMean,exSrc:g(24),more:g(25).split(/\n+/).map(l=>{const p=l.split(/\s*‖\s*/);return {e:(p[0]||'').trim(),z:(p[1]||'').trim()}}).filter(x=>x.e).slice(0,8),status:g(26),raw:v};
+}
+function rowToGram(v,row){
+ const g=i=>String(v[i]??'').trim();
+ const t=g(0);if(!t)return null;
+ const exs=g(5).split(/\n+/).filter(Boolean).map(l=>{const p=l.split(/\s*‖\s*/);return {e:p[0]||'',z:p[1]||''}});
+ const qs=g(10).split(/\n+/).filter(Boolean).map(l=>{const p=l.split(/\s+\|\s+/);if(p.length<4)return null;const opts=p[1].split(/\s+\/\s+/).map(x=>x.trim()).filter(Boolean);return opts.includes(p[2].trim())?{q:p[0],opts,a:p[2].trim(),why:p[3]}:null}).filter(Boolean);
+ const refs=g(11).split(/\n+/).filter(Boolean).map(l=>{const p=l.split(/\s+\|\s+/);return {n:p[0],u:safeUrl(p[1])}}).filter(r=>r.u);
+ let re=null;if(g(7)){try{re=new RegExp(g(7),'i')}catch(e){re=null}}
+ return {row,title:t,cat:g(1)||'其他',level:g(2),formula:g(3),expl:g(4),ex:exs,mist:g(6).split(/\n+/).filter(Boolean),pat:g(7),re,
+  rw:g(8).split(/\s*[,，、]\s*/).filter(Boolean),rg:g(9).split(/\s*,\s*(?=[^\s])/).filter(Boolean),qs,refs,pending:!g(4),raw:v};
+}
+function indexWords(rows){W=[];WM=new Map();for(const [r,...v] of rows){const w=rowToWord(v,r);if(!w)continue;const key=k(w.word);if(P.del&&P.del[key])continue;if(WM.has(key))continue;W.push(w);WM.set(key,w)}}
+function indexGram(rows){G=[];GM=new Map();for(const [r,...v] of rows){const g=rowToGram(v,r);if(!g)continue;G.push(g);GM.set(g.title,g)}GRE=G.filter(g=>g.re)}
+function findGram(t){if(GM.has(t))return GM.get(t);const kt=k(t);return G.find(g=>k(g.title)===kt)||G.find(g=>k(g.title).includes(kt)||kt.includes(k(g.title).split(' ')[0]))||null}
+
+/* lemma lookup for linking */
+function lookupWord(tok){
+ const t=k(tok).replace(/[’']s$/,'');if(!t||STOP.has(t))return null;
+ const c=[t];
+ if(t.endsWith('ies'))c.push(t.slice(0,-3)+'y');if(t.endsWith('es'))c.push(t.slice(0,-2));if(t.endsWith('s'))c.push(t.slice(0,-1));
+ if(t.endsWith('ied'))c.push(t.slice(0,-3)+'y');if(t.endsWith('ed')){c.push(t.slice(0,-2),t.slice(0,-1));if(/(.)\1ed$/.test(t))c.push(t.slice(0,-3))}
+ if(t.endsWith('ing')){c.push(t.slice(0,-3),t.slice(0,-3)+'e');if(/(.)\1ing$/.test(t))c.push(t.slice(0,-4))}
+ if(t.endsWith('ly'))c.push(t.slice(0,-2));
+ for(const x of c){if(x.length>1&&!STOP.has(x)&&WM.has(x))return WM.get(x)}return null;
+}
+function linkify(sentence){
+ const parts=String(sentence).split(/([A-Za-z][A-Za-z'’-]*)/);let out='';
+ for(let i=0;i<parts.length;i++){
+  const p=parts[i];if(i%2===0){out+=esc(p);continue}
+  // bigram phrases like "consist of", "make up"
+  const nx=parts[i+2];
+  if(nx&&/^\s+$/.test(parts[i+1]||'')){const bi=k(p+' '+nx);const base=(lookupWord(p)||{}).word;const cand=[bi,base?k(base+' '+nx):''];const hit=cand.find(c=>c&&WM.has(c));if(hit){out+=`<span class="tok" data-act="word" data-k="${esc(hit)}">${esc(p+parts[i+1]+nx)}</span>`;i+=2;continue}}
+  const w=lookupWord(p);out+=w?`<span class="tok" data-act="word" data-k="${esc(k(w.word))}">${esc(p)}</span>`:esc(p);
+ }
+ return out;
+}
+function gramFor(w){
+ const txt=[...w.ex.map(x=>x.e),w.quote,...w.senses.map(s=>s.ex)].filter(Boolean);
+ const hits=[];for(const g of GRE){if(txt.some(t=>g.re.test(t)))hits.push(g);if(hits.length>=5)break}
+ if(/\s/.test(w.word)){const pv=G.find(g=>/Phrasal/.test(g.title));if(pv&&!hits.includes(pv))hits.unshift(pv)}
+ return hits;
+}
+
+/* ========= progress / SRS ========= */
+function pw(key){return P.w[key]||null}
+function setPw(key,v){P.w[key]=v;dirty.add('w'+shard(key));scheduleSave()}
+function shard(key){let h=0;for(const c of key)h=(h*31+c.charCodeAt(0))>>>0;return h%8}
+function state(e){if(!e)return 'new';return e[0]>=5?'m':'l'}
+function rate(key,grade,isG){
+ const now=today();const cur=(isG?P.g[key]:P.w[key])||[0,now,0,0,0];
+ let [b,d,s,r]=cur;r=(r||0)+1;
+ if(grade===0){b=0;d=now}else if(grade===1){b=Math.max(1,Math.min(b,3));d=now+1}else{b=Math.min(b+1,IV.length);d=now+IV[Math.min(b-1,IV.length-1)]}
+ const v=[b,d,s||0,r,Math.floor(Date.now()/1000)];
+ if(isG){P.g[key]=v;dirty.add('g');scheduleSave()}else setPw(key,v);
+}
+function toggleStar(key,isG){
+ const now=today();const box=isG?P.g:P.w;const cur=box[key]?box[key].slice():[0,now,0,0,0];
+ cur[2]=cur[2]?0:1;cur[4]=Math.floor(Date.now()/1000);
+ if(isG){P.g[key]=cur;dirty.add('g');scheduleSave()}else setPw(key,cur);return !!cur[2];
+}
+function scheduleSave(){ls('lex2.progress',P);clearTimeout(saveT);saveT=setTimeout(flush,2000)}
+let flushing=false;
+const cloudOn=()=>!!((db&&uid)||CFG.endpoint);
+async function progSet(d,body){if(db&&uid)return db.doc(`data/users/${uid}/p${d}`).set(body);return endpointCall('progress_set',{key:'p'+d,data:body})}
+async function progGet(d){if(db&&uid){const s=await db.doc(`data/users/${uid}/p${d}`).get();return s.exists?(s.data()||{}):null}const j=await endpointCall('progress_get',{key:'p'+d});return j.data||null}
+async function flush(){
+ if(!cloudOn()||flushing||!dirty.size)return;flushing=true;
+ const todo=[...dirty];dirty.clear();
+ try{for(const d of todo){
+  let body;
+  if(d==='g')body={g:P.g,del:P.del||{}};
+  else{const n=+d.slice(1);const part={};for(const kk in P.w)if(shard(kk)===n)part[kk]=P.w[kk];body={w:part}}
+  await progSet(d,body);
+ }setStatus('進度已同步到雲端',true)}catch(e){todo.forEach(x=>dirty.add(x));setStatus('進度暫存在本機（雲端同步失敗）')}
+ flushing=false;
+}
+function mergeEntry(a,b){if(!a)return b;if(!b)return a;return (b[4]||0)>(a[4]||0)?b:a}
+async function loadCloudProgress(){
+ if(!cloudOn())return;
+ try{
+  const docs=['g',...[0,1,2,3,4,5,6,7].map(i=>'w'+i)];
+  const snaps=await Promise.all(docs.map(d=>progGet(d)));
+  let any=false;
+  snaps.forEach((s,i)=>{if(!s)return;any=true;const d=s;
+   if(docs[i]==='g'){for(const kk in d.g||{})P.g[kk]=mergeEntry(P.g[kk],d.g[kk]);P.del=Object.assign(P.del||{},d.del||{})}
+   else for(const kk in d.w||{})P.w[kk]=mergeEntry(P.w[kk],d.w[kk]);});
+  ls('lex2.progress',P);
+  if(!any&&!P.imported)await importOldProgress();
+ }catch(e){}
+}
+async function importOldProgress(){
+ if(!mcp&&!CFG.endpoint)return;
+ try{
+  const v=await sheetGet(`${SYNC}!A2`);const raw=v&&v[0]&&v[0][0];if(!raw)return;
+  const d=JSON.parse(raw);const now=today();let n=0;
+  for(const [kk,e] of Object.entries(d.progress||{})){const key=k(kk);if(P.w[key])continue;const b=e.m?5:Math.min(e.r||0,3);P.w[key]=[b,e.m?now+30:now,e.s?1:0,e.r||0,1];dirty.add('w'+shard(key));n++}
+  P.del=P.del||{};(d.deletedWords||[]).forEach(x=>{P.del[k(x)]=1});dirty.add('g');
+  P.imported=1;ls('lex2.progress',P);scheduleSave();if(n)toast(`已匯入舊版 App 的 ${n} 筆學習進度與星號`);
+ }catch(e){}
+}
+
+/* ========= Google Sheets via connector ========= */
+function payloadOf(r){let p=r&&('payload' in r)?r.payload:r;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}if(p&&p.content&&!Array.isArray(p.content)&&!p.values&&typeof p.content==='object')p=p.content;if(r&&!p&&Array.isArray(r.content)&&r.content[0]&&r.content[0].text){try{p=JSON.parse(r.content[0].text)}catch(e){}}return p||{}}
+async function endpointCall(action,input){
+ const res=await fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:CFG.token,action},input||{}))});
+ let j;try{j=await res.json()}catch(e){throw {code:'server_unavailable',message:'端點回應格式錯誤'}}
+ if(!j.ok)throw {code:j.code||'endpoint_error',message:j.message||'端點錯誤'};
+ return j;
+}
+async function sheetCall(tool,input){
+ if(mcp){const r=await mcp.callTool(SRV,tool,input,{cache:false});return payloadOf(r)}
+ if(!CFG.endpoint)throw {code:'no_mcp',message:'no connector'};
+ const j=await endpointCall(tool,input);return j.payload||{};
+}
+async function sheetGet(range){const p=await sheetCall('get_values',{spreadsheetId:SHEET_ID,range});return p.values||[]}
+function connErr(e){
+ const c=e&&e.code;
+ const M={needs_reauth:'Google Sheets 連線已過期：請到 claude.ai「設定 → 連接器」重新連線 Google Sheets 後按「↻ 同步」。',
+  server_not_connected:'找不到 Google Sheets 連接器：請到 claude.ai「設定 → 連接器」新增 Google Sheets。',
+  selection_required:'你有多個 Google Sheets 連接器，請在 claude.ai 跳出的提示中選擇一個。',
+  not_in_manifest:'你尚未允許這個 App 使用 Google Sheets。按「↻ 同步」會再詢問一次。',
+  approval_required:'需要你的同意才能讀寫 Google Sheets，請按「↻ 同步」並在提示中允許。',
+  blocked_by_policy:'你的組織政策封鎖了這個 Google Sheets 工具。',
+  server_unavailable:'Google Sheets 暫時無法連線，稍後再按「↻ 同步」。',
+  no_mcp:'此檢視無法使用連接器（請在 claude.ai 或 Claude App 內開啟）。目前顯示本機快取資料。'};
+ return M[c]||('Google Sheets 讀寫失敗：'+((e&&e.message)||'未知錯誤').slice(0,160));
+}
+
+async function syncAll(force){
+ if(loading)return;loading=true;
+ try{
+  if(!mcp&&!CFG.endpoint){setStatus(W.length?`離線模式：${W.length.toLocaleString()} 字（本機快取）`:'無法連到 Google Sheets');if(!W.length)renderNote(connErr({code:'no_mcp'}));return}
+  setStatus('讀取文法庫…',true);setProg(.02);
+  const gv=await sheetGet(`${GS}!A2:M600`);
+  const grows=gv.map((v,i)=>[i+2,...v]);indexGram(grows);IDB.set('gram',{t:Date.now(),rows:grows});
+  const rows=[];let start=2,n=CHUNK;
+  for(let guard=0;guard<80;guard++){
+   setStatus(`讀取單字詞庫… ${rows.length.toLocaleString()} 字`,true);
+   const end=start+n-1;let v;
+   try{v=await sheetGet(`${WS}!A${start}:AA${end}`)}catch(e){if(n>250&&!['needs_reauth','server_not_connected','not_in_manifest','approval_required','blocked_by_policy','selection_required','not_granted'].includes(e&&e.code)){n=Math.floor(n/2);continue}throw e}
+   v.forEach((r,i)=>rows.push([start+i,...r]));
+   setProg(Math.min(.98,(rows.length+1)/Math.max(rows.length+n,10500)));
+   if(v.length<n)break;start=end+1;
+  }
+  indexWords(rows);await IDB.set('words',{t:Date.now(),rows});
+  setProg(null);setStatus(`已同步 ${W.length.toLocaleString()} 字・${G.length} 個文法・${new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}`,true);
+  if(!P.imported)await loadCloudProgress();
+  buildDeck(true);render();
+ }catch(e){setProg(null);setStatus('同步失敗');renderNote(connErr(e),'err')}
+ finally{loading=false}
+}
+function renderNote(msg,cls='warn'){const v=$('view');v.insertAdjacentHTML('afterbegin',`<div class="note ${cls}">${esc(msg)}</div>`)}
+
+/* ========= AI enrichment ========= */
+function wordPrompt(word){return `You are a lexicographer writing an entry for a Traditional Chinese (Taiwan) learner's English dictionary.
+Headword: "${word}"
+Rules:
+- Base IPA, part of speech, senses and examples on authoritative dictionaries (Cambridge, Oxford Learner's, Merriam-Webster, Collins). Use US IPA between slashes; for multi-word phrases IPA may be "".
+- All Chinese must be natural Traditional Chinese as used in Taiwan. Never translate by gluing prefix/suffix meanings together.
+- Do NOT write example sentences or translations of example sentences: those are filled later only from authoritative dictionaries. Do NOT invent sources or URLs.
+- cue/story are memory aids: base word-part breakdowns only on real, well-established etymology; if unsure use a collocation, contrast or sound-alike cue instead.
+- If the headword is misspelled, put the correct form in "corrected". If it is not a real English word or phrase, set "valid": false.
+- topic must be one of: ${TOPICS.join('、')}.
+- memType must be one of: ${MEMTYPES.join('、')}.
+Return ONLY a JSON object, no prose:
+{"valid":true,"corrected":"","topic":"","ipa":"","pos":"n./v.","meaning":"2-4 core senses in Chinese joined by ；","memType":"","cue":"short memory cue (word parts, collocation or contrast)","story":"1-2 sentence Chinese memory explanation","related":"3-6 related words, each with Chinese in parentheses, comma separated","confusable":"2-4 easily confused words with Chinese in parentheses","senses":[{"pos":"v.","zh":"","en":"English definition"}]}
+senses: up to 6 distinct senses, most common first.`}
+function gramPrompt(topic){return `You are an English grammar teacher writing a reference card for a Taiwanese adult learner (business context welcome).
+Grammar point: "${topic}"
+Base explanations on authoritative references (Cambridge Grammar, Oxford Practical English Usage, British Council LearnEnglish). All Chinese in Traditional Chinese (Taiwan).
+Existing grammar titles you may reference in relatedGrammar (use exact titles only): ${G.map(g=>g.title).join(' | ')}
+Return ONLY JSON:
+{"valid":true,"title":"中文名稱 English Name","category":"one of ${GCATS.join('/')}","level":"A2|B1|B2|C1","formula":"structure formula","explanation":"2-4 sentence Chinese explanation","examples":[{"en":"","zh":""},{"en":"","zh":""},{"en":"","zh":""}],"mistakes":["✗ wrong → ✓ right（中文說明）","✗ … → ✓ …（…）"],"pattern":"JavaScript regex source (no slashes, case-insensitive) that detects this structure in a sentence, or empty string","relatedWords":["4-6 English words often used with this grammar"],"relatedGrammar":["exact existing titles"],"practice":[{"q":"sentence with ____","options":["","",""],"answer":"must equal one option","why":"Chinese explanation"},{"q":"","options":["","",""],"answer":"","why":""}],"refQuery":"short English search keywords for Cambridge Grammar"}
+Set "valid": false if this is not a grammar topic.`}
+async function askJSON(prompt){
+ if(!sample)throw {code:'no_sample'};
+ let v;
+ if(typeof sample.json==='function'){v=await sample.json(prompt,{modelTier:'default'})}
+ else{const r=await sample(prompt,{modelTier:'default'});v=r.text}
+ if(typeof v==='string'){const m=v.match(/\{[\s\S]*\}/);v=JSON.parse(m?m[0]:v)}
+ return v;
+}
+const T=s=>String(s??'').trim();
+function wordRowFrom(word,j){
+ const senses=(j.senses||[]).filter(s=>s&&(s.en||s.zh)).slice(0,6).map(s=>`(${T(s.pos)||'def.'}) ${T(s.zh)}${s.en?' — '+T(s.en):''}`).join('\n');
+ return [word,TOPICS.includes(j.topic)?j.topic:'生活日常',T(j.ipa),T(j.pos),T(j.meaning)?'【AI】'+T(j.meaning):'',MEMTYPES.includes(j.memType)?j.memType:'權威辭典語境記憶',T(j.cue),T(j.story),
+  '','','學習中',0,isoDay(today()),'','','','','',T(j.related),T(j.confusable),senses].map(x=>typeof x==='string'&&/^[=+]/.test(x)?"'"+x:x);
+}
+function gramRowFrom(j){
+ let pat=T(j.pattern);try{if(pat)new RegExp(pat,'i')}catch(e){pat=''}
+ const prac=(j.practice||[]).filter(p=>p&&p.q&&Array.isArray(p.options)&&p.options.map(T).includes(T(p.answer))).map(p=>`${T(p.q)} | ${p.options.map(T).join(' / ')} | ${T(p.answer)} | ${T(p.why)}`).join('\n');
+ const rg=(j.relatedGrammar||[]).map(T).filter(t=>GM.has(t)).join(', ');
+ const q=T(j.refQuery)||T(j.title).replace(/[^\x20-\x7e]/g,' ').trim();
+ return [T(j.title),GCATS.includes(j.category)?j.category:'連接詞與句型',T(j.level),T(j.formula),T(j.explanation),(j.examples||[]).filter(x=>x&&x.en).map(x=>`${T(x.en)} ‖ ${T(x.zh)}`).join('\n'),(j.mistakes||[]).map(T).join('\n'),pat,(j.relatedWords||[]).map(T).join(', '),rg,prac,`Cambridge Grammar: ${q} | https://www.google.com/search?q=${encodeURIComponent('site:dictionary.cambridge.org/grammar '+q)}`,isoDay(today())].map(x=>typeof x==='string'&&/^[=+]/.test(x)?"'"+x:x);
+}
+
+/* ========= deck ========= */
+function pool(){
+ const t=today();
+ return W.filter(w=>{if(S.topic&&w.topic!==S.topic)return false;if(w.pending)return false;const e=pw(k(w.word));
+  switch(S.scope){case 'star':return e&&e[2];case 'new':return !e||!e[3];case 'learn':return e&&e[3]&&e[0]<5;case 'master':return e&&e[0]>=5;case 'due':return e&&e[3]&&e[1]<=t;default:return true}});
+}
+function buildDeck(keep){
+ const cur=S.deck[S.idx];S.deck=shuffle(pool().map(w=>k(w.word)));S.flip=false;
+ if(keep&&cur){const i=S.deck.indexOf(cur);S.idx=i>=0?i:0}else S.idx=0;
+}
+function dueList(){const t=today();return W.filter(w=>{const e=pw(k(w.word));return e&&e[3]&&e[1]<=t&&!w.pending}).sort((a,b)=>pw(k(a.word))[1]-pw(k(b.word))[1])}
+
+/* ========= rendering: shared ========= */
+const speak=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.92;speechSynthesis.speak(u)}catch(e){}};
+function starBtn(key,isG){const on=isG?(P.g[key]||[])[2]:(pw(key)||[])[2];return `<button class="star ${on?'on':''}" data-act="star" data-k="${esc(key)}" data-g="${isG?1:0}" aria-label="${on?'取消星號':'加星號'}">${on?'★':'☆'}</button>`}
+function stTag(e){const s=state(e);return s==='m'?'<span class="tag" style="color:var(--ok)">已熟練</span>':s==='l'?'<span class="tag" style="color:var(--warn)">學習中</span>':'<span class="tag">尚未開始</span>'}
+function chipsFromList(str,cls){
+ if(!str)return '';
+ const items=String(str).split(/\s*[,，、;；\n]\s*/).map(x=>x.trim()).filter(Boolean).slice(0,10);
+ return `<div class="chips">${items.map(it=>{const m=it.match(/^([A-Za-z][A-Za-z '\-]*[A-Za-z])\s*(.*)$/);const en=m?m[1].trim():'';const rest=m?m[2]:it;const w=en&&WM.get(k(en));
+  return w?`<button class="chip wl" data-act="word" data-k="${esc(k(w.word))}"><span class="en">${esc(en)}</span> ${esc(rest)}</button>`:`<span class="chip">${esc(it)}</span>`}).join('')}</div>`;
+}
+
+function srcHTML(s){return String(s).split(/\s*；\s*/).map(part=>{const m=part.split(/\s*\|\s*/);const u=safeUrl(m[1]);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(m[0])} ↗</a>`:esc(m[0])}).join('；')}
+function wordBack(w){
+ const key=k(w.word);const gs=gramFor(w);
+ return `
+ ${w.pending?`<div class="note warn">這個字的中文還沒補齊。${sample&&mcp?`<button class="btn pri" data-act="enrichOne" data-k="${esc(key)}" style="margin-left:6px">AI 補齊此字</button>`:''}</div>`:''}
+ <div class="sec"><h3>中文意思</h3><div class="mean">${esc(w.meanFull||w.mean||'—')}</div>${w.aiMean?'<div class="small muted" style="margin-top:4px">AI 暫定釋義・權威辭典引擎補齊後會自動取代</div>':''}${w.forms?`<div class="small muted" style="margin-top:4px">${esc(w.forms)}</div>`:''}</div>
+ ${w.ex.length?`<div class="sec"><h3>例句</h3>${w.ex.map(x=>`<div class="ex"><div class="e">${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}${w.exSrc?`<div class="small muted" style="margin-top:6px">出處：${srcHTML(w.exSrc)}</div>`:'<div class="small muted" style="margin-top:6px">出處未標註</div>'}</div>`:''}
+ ${w.more.length?`<div class="sec"><h3>更多權威例句</h3>${w.more.map(x=>`<div class="ex"><div class="e">${linkify(x.e)}</div>${x.z?`<div class="z">${esc(x.z)}</div>`:''}</div>`).join('')}</div>`:''}
+ ${gs.length?`<div class="sec"><h3>句中文法</h3><div class="chips">${gs.map(g=>`<button class="chip gl" data-act="gram" data-k="${esc(g.title)}">${esc(g.title)}</button>`).join('')}</div></div>`:''}
+ ${w.senses.length?`<div class="sec"><h3>一詞多義</h3>${w.senses.map(s=>`<div class="sense">${s.pos?`<b>${esc(s.pos)}</b>`:''}${esc(s.zh)}${s.en?`<div class="def">${esc(s.en)}</div>`:''}${s.ex?`<div class="sx">${linkify(s.ex)}</div>`:''}</div>`).join('')}</div>`:''}
+ ${w.quote?`<div class="sec"><h3>真實例句</h3><div class="quote"><div class="e">${esc(w.quote)}</div><div class="muted small">${esc(w.quoteZh)}</div><div class="small">${w.srcUrl?`<a href="${esc(w.srcUrl)}" target="_blank" rel="noopener">${esc(w.src||'原文出處')} ↗</a>`:esc(w.src)}</div></div></div>`:''}
+ ${(w.cue||w.story)?`<div class="sec"><h3>記憶法${w.memType?'・'+esc(w.memType):''}</h3>${w.cue?`<div><b>${esc(w.cue)}</b></div>`:''}<div class="small">${esc(w.story)}</div></div>`:''}
+ ${w.roots?`<div class="sec"><h3>字根字首・詞源</h3><div class="small">${esc(w.roots)}</div></div>`:''}
+ ${w.related?`<div class="sec"><h3>延伸字・同義</h3>${chipsFromList(w.related)}</div>`:''}
+ ${w.confusable?`<div class="sec"><h3>易混淆字</h3>${chipsFromList(w.confusable)}</div>`:''}
+ <div class="sec"><h3>權威辭典</h3><div class="dict">
+  <a target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-chinese-traditional/${encodeURIComponent(key)}">Cambridge ↗</a>
+  <a target="_blank" rel="noopener" href="https://www.oxfordlearnersdictionaries.com/search/english/?q=${encodeURIComponent(key)}">Oxford ↗</a>
+  <a target="_blank" rel="noopener" href="https://www.merriam-webster.com/dictionary/${encodeURIComponent(key)}">Merriam-Webster ↗</a>
+  <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=nws&q=%22${encodeURIComponent(key)}%22">新聞用例 ↗</a></div></div>`;
+}
+
+function animCls(){const a=S.anim;S.anim='';return a==='flip'?'anim':a==='L'?'slideL':a==='R'?'slideR':''}
+function cardHTML(w,ctx){
+ const key=k(w.word),e=pw(key);
+ const fex=w.ex[0];
+ const an=animCls();
+ if(!S.flip)return `<div class="card front ${an}" id="card" data-key="${esc(key)}">
+  <div class="ctop"><span class="tag acc">${esc(w.topic)}</span>${stTag(e)}${w.pos?`<span class="tag">${esc(w.pos)}</span>`:''}${starBtn(key)}</div>
+  <div class="fmid"><div class="head">${esc(w.word)}</div>
+  <div class="ipa">${w.ipa?`<span>${esc(w.ipa)}</span>`:''}<button class="spk" data-act="say" data-t="${esc(w.word)}" aria-label="發音">${ICON.spk}</button></div></div>
+  ${fex?`<div class="fex" id="fex" data-z="${esc(fex.z)}">${esc(fex.e)}${fex.z?'<span class="hint">按住例句偷看中文</span>':''}</div>`:''}
+  <div class="flipHint">點卡片任意處翻面・左右滑動換字</div>
+ </div>`;
+ return `<div class="card back ${an}" id="card" data-key="${esc(key)}">
+  <div class="ctop"><span class="tag acc">${esc(w.topic)}</span>${stTag(e)}${starBtn(key)}</div>
+  <div class="bhead"><span class="en">${esc(w.word)}</span><span class="muted">${esc(w.ipa)} ${esc(w.pos)}</span><button class="spk" data-act="say" data-t="${esc(w.word)}" aria-label="發音">${ICON.spk}</button></div>
+  ${wordBack(w)}
+  <div class="flipHint">點卡片任意處翻回正面</div>
+ </div>`;
+}
+
+/* ========= views ========= */
+function navHTML(){
+ const due=dueList().length;
+ const items=S.mode==='w'?[['study','學習',ICON.study],['review','複習',ICON.review,due],['list','總覽',ICON.list],['quiz','測驗',ICON.quiz]]
+  :[['gtopics','文法目錄',ICON.book],['gstudy','文法卡',ICON.study],['gpractice','練習',ICON.quiz],['glist','進度',ICON.list]];
+ return items.map(([id,l,ic,b])=>`<button data-act="tab" data-k="${id}" aria-current="${S.tab===id}">${ic}<span>${l}${b?`<span class="badge">${b>99?'99+':b}</span>`:''}</span></button>`).join('');
+}
+function render(){
+ document.body.dataset.mode=S.mode;
+ $('mW').setAttribute('aria-pressed',S.mode==='w');$('mG').setAttribute('aria-pressed',S.mode==='g');
+ $('nav').innerHTML=navHTML();
+ const v=$('view');
+ const f={study:vStudy,review:vReview,list:vList,quiz:vQuiz,gtopics:vGTopics,gstudy:vGStudy,gpractice:vGPractice,glist:vGList}[S.tab]||vStudy;
+ const keep={};v.querySelectorAll('.scroll[aria-label]').forEach(e=>keep[e.getAttribute('aria-label')]=e.scrollLeft);
+ v.innerHTML=f();bindCard();
+ v.querySelectorAll('.scroll[aria-label]').forEach(e=>{const x=keep[e.getAttribute('aria-label')];if(x)e.scrollLeft=x});
+ fitCards();
+ if(S.stack.length)renderOv();
+}
+function filterBar(){
+ return `<div class="scroll" role="group" aria-label="主題"><button class="chip" data-act="topicChip" data-k="" aria-pressed="${!S.topic}">全部主題</button>${TOPICS.map(t=>`<button class="chip" data-act="topicChip" data-k="${t}" aria-pressed="${S.topic===t}">${t}</button>`).join('')}</div>
+ <div class="tools"><select class="sel" data-act="scope" aria-label="範圍">${[['all','全部單字'],['new','尚未開始'],['learn','學習中'],['due','今日到期'],['star','★ 星號重點'],['master','已熟練']].map(([v,l])=>`<option value="${v}" ${S.scope===v?'selected':''}>${l}</option>`).join('')}</select><button class="btn" data-act="shuffle" aria-label="洗牌">⇄ 洗牌</button></div>`;
+}
+function vStudy(){
+ if(!W.length)return `<div class="empty">${loading?'正在從 Google 試算表載入單字…':'尚無單字資料。按上方「↻ 同步」載入。'}</div>`;
+ if(!S.deck.length)return filterBar()+`<div class="empty">這個範圍沒有單字。換個主題或範圍試試。</div>`;
+ const w=WM.get(S.deck[S.idx]);if(!w){S.idx=0;return vStudy()}
+ return filterBar()+`<div class="stage">${cardHTML(w)}</div>
+  <div class="counter"><span>第 ${(S.idx+1).toLocaleString()} 張</span><span>共 ${S.deck.length.toLocaleString()} 張</span></div><div class="bar2"><i style="width:${(S.idx+1)/S.deck.length*100}%"></i></div>
+  ${S.flip?rateBar():''}
+  <div class="navx"><button class="btn" data-act="prev">← 上一張</button><button class="btn" data-act="next">下一張 →</button></div>`;
+}
+function rateBar(){return `<div class="rate"><button class="r0" data-act="rate" data-k="0">忘記<small>今天再看</small></button><button class="r1" data-act="rate" data-k="1">模糊<small>明天</small></button><button class="r2" data-act="rate" data-k="2">記得<small>拉長間隔</small></button></div>`}
+function vReview(){
+ const due=dueList();
+ if(!due.length)return `<div class="ph"><h1>今日複習</h1></div><div class="empty"><span class="big">Done.</span>今天沒有到期的單字<br><span class="small">在「學習」卡片背面按「忘記／模糊／記得」，系統會用間隔重複安排複習日。</span></div>`;
+ const key=k(due[0].word);
+ if(S.revKey!==key){S.revKey=key;S.flip=false;S.anim=S.anim||'L'}
+ return `<div class="ph"><h1>今日複習</h1><span>剩 ${due.length} 張</span></div><div class="stage">${cardHTML(due[0])}</div>${S.flip?rateBar():'<div class="tap">先回想意思，再點卡片翻面</div>'}`;
+}
+function quality(){
+ const q={total:W.length,mean:0,ai:0,ipa:0,ex:0,exzh:0,src:0,senses:0,roots:0,mnemo:0,quote:0,ox:0,queued:0};
+ for(const w of W){if(!w.pending&&!w.aiMean)q.mean++;if(w.aiMean)q.ai++;if(w.ipa)q.ipa++;if(w.ex.length)q.ex++;if(w.ex.length&&w.ex.every(x=>x.z))q.exzh++;if(w.exSrc)q.src++;if(w.senses.length)q.senses++;if(w.roots)q.roots++;if(w.cue)q.mnemo++;if(w.quote)q.quote++;if(/^✓/.test(w.status))q.ox++;if(!w.status)q.queued++}
+ return q;
+}
+function qualityHTML(){
+ const q=quality();if(!q.total)return '';
+ const row=(l,n,hint)=>`<div style="margin:9px 0"><div class="row small" style="justify-content:space-between;flex-wrap:nowrap"><span>${l}</span><span class="muted">${n.toLocaleString()} / ${q.total.toLocaleString()}（${Math.round(n/q.total*100)}%）</span></div><div class="meter" style="margin:4px 0"><i style="width:${n/q.total*100}%"></i></div>${hint?`<div class="small muted">${hint}</div>`:''}</div>`;
+ const m=S.mnemo;
+ return `<details class="panel" style="margin:6px 0 14px" ${S.qOpen?'open':''} data-act="qopen"><summary style="cursor:pointer;font-weight:700">資料完整度檢查</summary>
+ ${row('中文意思（權威）',q.mean,q.ai?`${q.ai} 筆為 AI 暫定釋義，等待權威辭典引擎取代`:'')}
+ ${row('音標',q.ipa)}${row('例句',q.ex)}${row('例句中譯',q.exzh)}
+ ${row('例句已標權威出處',q.src,'牛津中文字典／劍橋／你提供的書與文章；其餘為舊資料，由試算表的補齊引擎逐步取代')}
+ ${row('一詞多義',q.senses)}${row('字根・詞源',q.roots,'來自 Wiktionary 與字典')}
+ ${row('記憶法・聯想',q.mnemo,sample&&mcp?'':'需在 claude.ai 開啟才能用 AI 補齊')}
+ ${row('新聞真實例句',q.quote,'來自 The Guardian 等新聞原文')}
+ ${row('已經過權威辭典引擎檢查',q.total-q.queued,q.queued?`尚有 ${q.queued.toLocaleString()} 筆排隊中（試算表端每 10 分鐘自動處理一批）`:'')}
+ ${sample&&mcp?`<div class="row" style="margin-top:10px">${m&&m.run?`<span class="small">AI 補齊記憶法中… 已完成 ${m.done} 筆</span><button class="btn" data-act="mnemoStop">停止</button>`:`<button class="btn pri" data-act="mnemoGo">AI 批次補齊記憶法（${(q.total-q.mnemo).toLocaleString()} 筆待補）</button>`}</div><div class="small muted" style="margin-top:6px">只產生記憶聯想，不產生例句或翻譯；App 開著時會持續一批批處理並寫回試算表。</div>`:''}
+ </details>`;
+}
+function mnemoPrompt(list){return `You write memory aids (記憶法) for Taiwanese adult learners of English. All output in Traditional Chinese as used in Taiwan.
+For each headword return:
+- memType: one of ${MEMTYPES.join('、')}
+- cue: at most 25 characters, e.g. a word-part breakdown like "con-（一起）+ sist（站立）", a collocation, or a contrast with a look-alike word
+- story: 1-2 sentences linking the cue to the meaning
+Rules: use a word-part / etymology breakdown ONLY when it is real and well established (the "etymology" field, when present, comes from a dictionary and is reliable). Never invent etymology; if unsure, use 語境搭配記憶 or 近形對比記憶 instead. Do not write example sentences.
+Headwords (JSON): ${JSON.stringify(list)}
+Return ONLY JSON: {"items":[{"word":"","memType":"","cue":"","story":""}]}`}
+async function mnemoRun(){
+ if(!sample||!mcp)return;S.mnemo={run:true,done:0};render();
+ const skip=new Set();
+ while(S.mnemo&&S.mnemo.run){
+  const batch=W.filter(w=>w.row&&!w.pending&&!w.cue&&!skip.has(w)).slice(0,15);
+  if(!batch.length){toast('記憶法已全部補齊');break}
+  let res;
+  try{res=await askJSON(mnemoPrompt(batch.map(w=>({word:w.word,meaning:w.mean,etymology:(w.roots||'').slice(0,200)}))))}
+  catch(e){toast(e&&e.code==='rate_limited'?'Claude 使用量暫時受限，稍後再試':'AI 補齊暫停：'+((e&&e.message)||e&&e.code||''),4000);break}
+  const items=(res&&res.items)||[];
+  for(const w of batch){
+   const it=items.find(x=>k(x.word)===k(w.word));if(!it){skip.add(w);continue}
+   const cur=w.raw.slice();while(cur.length<27)cur.push('');
+   const oldH=T(cur[7]),genericF=!T(cur[5])||/權威(辭典|片語)/.test(T(cur[5]));
+   const newH=T(it.story)?(!oldH?T(it.story):/^【英英核心定義】/.test(oldH)?T(it.story)+'\n'+oldH:null):null;
+   const vals=[MEMTYPES.includes(it.memType)&&genericF?it.memType:null,!T(cur[6])&&T(it.cue)?T(it.cue):null,newH];
+   if(vals.every(v=>v==null)){skip.add(w);continue}
+   try{await sheetCall('update_values',{spreadsheetId:SHEET_ID,range:`${WS}!F${w.row}:H${w.row}`,values:[vals]})}catch(e){toast(connErr(e),4000);S.mnemo.run=false;break}
+   vals.forEach((v,i)=>{if(v!=null)cur[5+i]=v});Object.assign(w,rowToWord(cur,w.row));S.mnemo.done++;
+  }
+  if(S.tab==='list'&&!S.stack.length)render();
+ }
+ if(S.mnemo)S.mnemo.run=false;cacheNow();if(S.tab==='list')render();
+}
+function counts(){
+ const t=today();let m=0,l=0,n=0,s=0,d=0,p=0;
+ for(const w of W){if(w.pending){p++;continue}const e=pw(k(w.word));if(!e||!e[3])n++;else if(e[0]>=5)m++;else l++;if(e&&e[2])s++;if(e&&e[3]&&e[1]<=t)d++}
+ return {all:W.length-p,m,l,n,s,d,p};
+}
+function vList(){
+ const c=counts();const q=k(S.lq);const t=today();
+ let arr=W.filter(w=>{if(S.ltopic&&w.topic!==S.ltopic)return false;const e=pw(k(w.word));
+  switch(S.lstat){case 'm':if(!(e&&e[0]>=5))return false;break;case 'l':if(!(e&&e[3]&&e[0]<5))return false;break;case 'n':if(e&&e[3]||w.pending)return false;break;case 's':if(!(e&&e[2]))return false;break;case 'p':if(!w.pending)return false;break;case 'all':if(w.pending)return false}
+  return !q||k(w.word).includes(q)||w.mean.includes(S.lq)});
+ if(q)arr.sort((a,b)=>(k(b.word).startsWith(q))-(k(a.word).startsWith(q))||a.word.length-b.word.length);
+ const shown=arr.slice(0,S.lpage*60);
+ const st=(id,label,val)=>`<button class="stat" data-act="lstat" data-k="${id}" aria-pressed="${S.lstat===id}"><b>${val.toLocaleString()}</b><span>${label}</span></button>`;
+ return `<div class="ph"><h1>單字總覽</h1><span>${W.length.toLocaleString()} 字</span></div><div class="stats">${st('all','全部單字',c.all)}${st('m','已熟練',c.m)}${st('l','學習中',c.l)}${st('n','尚未開始',c.n)}${st('s','★ 星號',c.s)}${st('p','中文待補',c.p)}</div>
+ <div class="row small muted" style="justify-content:space-between"><span>熟練率 ${c.all?Math.round(c.m/c.all*1000)/10:0}%</span><span>今日到期 ${c.d}</span></div>
+ <div class="meter"><i style="width:${c.all?c.m/c.all*100:0}%"></i></div>
+ ${qualityHTML()}
+ ${S.lstat==='p'&&c.p?`<div class="note warn">${c.p} 筆單字的中文還是空白或「待補」。${sample&&mcp?`<button class="btn pri" data-act="enrichBatch" style="margin-left:6px">AI 補齊前 10 筆</button>`:'（需在 claude.ai 開啟才能用 AI 補齊）'}</div>`:''}
+ <div class="row" style="margin-bottom:8px"><input class="inp" style="flex:1 1 180px" placeholder="搜尋英文或中文" value="${esc(S.lq)}" data-act="lq" aria-label="搜尋單字"><select class="sel" data-act="ltopic" aria-label="主題"><option value="">全部主題</option>${TOPICS.map(x=>`<option ${S.ltopic===x?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="small muted" style="margin-bottom:4px">${arr.length.toLocaleString()} 筆</div>
+ <div class="list">${shown.map(w=>{const key=k(w.word),e=pw(key);return `<div class="li" data-act="word" data-k="${esc(key)}"><span class="pill ${state(e)}"></span><div class="tx"><div><span class="w">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)}</span></div><div class="m">${esc(w.pending?'（中文待補）':w.mean)}</div></div>${starBtn(key)}</div>`}).join('')}</div>
+ ${arr.length>shown.length?`<div class="tap"><button class="btn" data-act="more">顯示更多</button></div>`:''}`;
+}
+function vQuiz(){
+ const z=S.quiz;
+ if(!z)return `<div class="ph"><h1>單字測驗</h1></div><div class="panel"><p class="small muted" style="margin-top:0">從目前「學習」頁選的主題與範圍出 10 題。答對會延長複習間隔，答錯會排入今日複習。</p>${filterBar()}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="qstart" data-k="w2z">英 → 中（10 題）</button><button class="btn" data-act="qstart" data-k="z2w">中 → 英（10 題）</button></div></div>`;
+ if(z.i>=z.items.length)return `<div class="sec"><h3>測驗結果</h3><div class="q">${z.score} / ${z.items.length}</div>${z.wrong.length?`<p class="small muted">答錯的字（點擊查看）：</p><div class="chips">${z.wrong.map(x=>`<button class="chip wl" data-act="word" data-k="${esc(x)}">${esc(WM.get(x)?.word||x)}</button>`).join('')}</div>`:'<p>全對！</p>'}<div class="row" style="margin-top:14px"><button class="btn pri" data-act="qstart" data-k="${z.dir}">再測一次</button><button class="btn" data-act="qreset">換設定</button></div></div>`;
+ const it=z.items[z.i];const w=WM.get(it.key);
+ return `<div class="counter"><span>第 ${z.i+1} / ${z.items.length} 題</span><span>答對 ${z.score}</span></div>
+ ${z.dir==='w2z'?`<div class="q">${esc(w.word)} <button class="spk" data-act="say" data-t="${esc(w.word)}" aria-label="發音">${ICON.spk}</button></div><div class="muted">${esc(w.ipa)} ${esc(w.pos)}</div>`:`<div class="qz">${esc(w.mean)}</div>`}
+ <div class="opts" style="margin-top:12px">${it.opts.map((o,i)=>{let c='';if(z.ans!=null){if(o===it.key)c='right';else if(i===z.ans)c='wrong'}const ow=WM.get(o);return `<button class="opt ${c}" data-act="qans" data-k="${i}" ${z.ans!=null?'disabled':''}>${z.dir==='w2z'?esc(ow.mean):`<span class="en" style="font-size:19px">${esc(ow.word)}</span>`}</button>`}).join('')}</div>
+ ${z.ans!=null?`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="qnext">下一題 →</button><button class="btn" data-act="word" data-k="${esc(it.key)}">看詳解</button></div>`:''}`;
+}
+function startQuiz(dir){
+ const pl=pool().filter(w=>w.mean);if(pl.length<4){toast('這個範圍的單字太少，至少需要 4 個');return}
+ const pick=shuffle(pl.slice()).slice(0,10);
+ const items=pick.map(w=>{const same=pl.filter(x=>x!==w&&x.topic===w.topic);const src=same.length>=3?same:pl.filter(x=>x!==w);const d=shuffle(src.slice()).slice(0,3);return {key:k(w.word),opts:shuffle([w,...d].map(x=>k(x.word)))}});
+ S.quiz={dir,items,i:0,score:0,ans:null,wrong:[]};render();
+}
+
+/* grammar views */
+function gstate(t){return state(P.g[t])}
+function vGTopics(){
+ if(!G.length)return `<div class="empty">${loading?'載入文法庫中…':'文法庫是空的。按右上「＋」新增文法主題，或按「↻ 同步」。'}</div>`;
+ const q=k(S.gq);const list=G.filter(g=>!q||k(g.title).includes(q)||g.expl.includes(S.gq)||k(g.formula).includes(q));
+ const cats=[...new Set(list.map(g=>g.cat))].sort((a,b)=>(GCATS.indexOf(a)+99)%99-(GCATS.indexOf(b)+99)%99);
+ return `<div class="ph"><h1>文法目錄</h1><span>${G.length} 個主題</span></div><input class="inp" placeholder="搜尋文法（例如：假設、被動、relative）" value="${esc(S.gq)}" data-act="gq" aria-label="搜尋文法">
+ ${cats.map(c=>`<div class="gcat">${esc(c)}</div><div class="list">${list.filter(g=>g.cat===c).map(g=>`<div class="li" data-act="gram" data-k="${esc(g.title)}"><span class="pill ${gstate(g.title)}"></span><div class="tx"><div style="font-weight:500">${esc(g.title)}</div><div class="m">${esc(g.formula||g.expl||'（待補）')}</div></div><span class="lvl">${esc(g.level)}</span>${starBtn(g.title,true)}</div>`).join('')}</div>`).join('')}`;
+}
+function gramBody(g){
+ const exWords=new Set();
+ const hits=[];if(g.re){for(const w of W){if(hits.length>=6)break;const t=[...w.ex.map(x=>x.e),w.quote].filter(Boolean).find(s=>g.re.test(s));if(t)hits.push([w,t])}}
+ return `
+ ${g.pending?`<div class="note warn">這個文法主題內容尚未補齊。${sample&&mcp?`<button class="btn pri" data-act="genrich" data-k="${esc(g.title)}" style="margin-left:6px">AI 補齊</button>`:''}</div>`:''}
+ ${g.formula?`<div class="sec"><h3>結構公式</h3><div class="formula">${esc(g.formula)}</div></div>`:''}
+ ${g.expl?`<div class="sec"><h3>核心說明</h3><div>${esc(g.expl)}</div></div>`:''}
+ ${g.ex.length?`<div class="sec"><h3>例句・點虛線字看單字卡</h3>${g.ex.map(x=>`<div class="ex"><div class="e">${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}</div>`:''}
+ ${g.mist.length?`<div class="sec"><h3>常見錯誤</h3><div class="mist">${g.mist.map(m=>`<div>${esc(m)}</div>`).join('')}</div></div>`:''}
+ ${g.rw.length?`<div class="sec"><h3>相關單字</h3><div class="chips">${g.rw.map(x=>{const w=WM.get(k(x))||lookupWord(x);return w?`<button class="chip wl" data-act="word" data-k="${esc(k(w.word))}">${esc(x)}</button>`:`<button class="chip add" data-act="addPre" data-k="${esc(x)}">＋ ${esc(x)}</button>`}).join('')}</div></div>`:''}
+ ${hits.length?`<div class="sec"><h3>單字庫裡用到這個文法的例句</h3>${hits.map(([w,t])=>`<div class="ex"><div class="e">${esc(t)}</div><button class="chip wl" style="margin-top:4px" data-act="word" data-k="${esc(k(w.word))}">${esc(w.word)}・${esc(w.mean.slice(0,18))}</button></div>`).join('')}</div>`:''}
+ ${g.rg.length?`<div class="sec"><h3>相關文法</h3><div class="chips">${g.rg.map(t=>{const x=findGram(t);return x?`<button class="chip gl" data-act="gram" data-k="${esc(x.title)}">${esc(x.title)}</button>`:''}).join('')}</div></div>`:''}
+ ${g.qs.length?`<div class="sec"><h3>小練習</h3>${g.qs.map((q,i)=>gqHTML(g,q,i)).join('')}</div>`:''}
+ <div class="sec"><h3>權威參考</h3><div class="dict">${g.refs.map(r=>`<a target="_blank" rel="noopener" href="${esc(r.u)}">${esc(r.n)} ↗</a>`).join('')}<a target="_blank" rel="noopener" href="https://learnenglish.britishcouncil.org/search?search_api_fulltext=${encodeURIComponent(g.title.replace(/[^\x20-\x7e]/g,' ').trim())}">British Council ↗</a></div></div>`;
+}
+function gqHTML(g,q,i){
+ const st=(S.gqa||{})[g.title+'#'+i];
+ return `<div class="pv"><div class="en" style="font-size:18px;font-weight:400">${esc(q.q)}</div><div class="opts" style="margin-top:8px">${q.opts.map((o,j)=>{let c='';if(st!=null){if(o===q.a)c='right';else if(j===st)c='wrong'}return `<button class="opt ${c}" data-act="gqa" data-k="${esc(g.title)}" data-i="${i}" data-j="${j}" ${st!=null?'disabled':''}>${esc(o)}</button>`}).join('')}</div>${st!=null?`<div class="small" style="margin-top:6px">${q.opts[st]===q.a?'✓ 正確。':'✗ 正解是 '+esc(q.a)+'。'}${esc(q.why)}</div>`:''}</div>`;
+}
+function gramCard(g){
+ const key=g.title;const an=animCls();
+ if(!S.flip)return `<div class="card front ${an}" id="card" data-key="${esc(key)}"><div class="ctop"><span class="tag acc">${esc(g.cat)}</span><span class="tag">${esc(g.level)}</span>${stTag(P.g[key])}${starBtn(key,true)}</div>
+  <div class="fmid" style="text-align:left"><div class="gtitle">${esc(g.title)}</div>${g.formula?`<div class="muted en" style="font-size:18px">${esc(g.formula)}</div>`:''}</div>
+  ${g.ex[0]?`<div class="fex" id="fex" data-z="${esc(g.ex[0].z)}">${esc(g.ex[0].e)}<span class="hint">這句用了什麼結構？按住看中文</span></div>`:''}
+  <div class="flipHint">點卡片任意處看解說・左右滑動換主題</div></div>`;
+ return `<div class="card back ${an}" id="card" data-key="${esc(key)}"><div class="ctop"><span class="tag acc">${esc(g.cat)}</span><span class="tag">${esc(g.level)}</span>${starBtn(key,true)}</div><div class="gtitle" style="margin-top:14px">${esc(g.title)}</div>${gramBody(g)}<div class="flipHint">點卡片任意處翻回正面</div></div>`;
+}
+function vGStudy(){
+ if(!G.length)return vGTopics();
+ if(!S.gdeck||!S.gdeck.length)S.gdeck=shuffle(G.map(g=>g.title)),S.gi=0;
+ const g=GM.get(S.gdeck[S.gi])||G[0];
+ return `<div class="ph"><h1>文法卡</h1><span>${S.gi+1} / ${S.gdeck.length}</span></div><div class="tools" style="margin-top:0"><span class="muted small" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">看例句，想想用了什麼結構</span><button class="btn" data-act="gshuffle">⇄ 洗牌</button></div><div class="stage">${gramCard(g)}</div>${S.flip?rateBar().replace(/data-act="rate"/g,'data-act="grate"'):''}<div class="navx"><button class="btn" data-act="gprev">← 上一個</button><button class="btn" data-act="gnext">下一個 →</button></div>`;
+}
+function vGPractice(){
+ const all=[];G.forEach(g=>g.qs.forEach((q,i)=>all.push([g,q,i])));
+ if(!all.length)return `<div class="empty">文法庫還沒有練習題。</div>`;
+ const z=S.gquiz;
+ if(!z)return `<div class="ph"><h1>文法練習</h1></div><div class="panel"><p class="small muted" style="margin-top:0">從 ${G.length} 個文法主題的 ${all.length} 題中隨機出 10 題，答完附中文解析。</p><div class="row"><select class="sel" id="gpCat"><option value="">全部分類</option>${GCATS.map(c=>`<option>${c}</option>`).join('')}</select><button class="btn pri" data-act="gpstart">開始練習</button></div></div>`;
+ if(z.i>=z.items.length)return `<div class="sec"><h3>練習結果</h3><div class="q">${z.score} / ${z.items.length}</div>${z.wrong.length?`<p class="small muted">建議複習：</p><div class="chips">${[...new Set(z.wrong)].map(t=>`<button class="chip gl" data-act="gram" data-k="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="gpstart">再練一次</button><button class="btn" data-act="gpreset">換分類</button></div></div>`;
+ const [g,q]=z.items[z.i];
+ return `<div class="counter"><span>第 ${z.i+1} / ${z.items.length} 題</span><span>答對 ${z.score}</span></div><div class="qz en" style="font-size:21px">${esc(q.q)}</div>
+ <div class="opts">${q.opts.map((o,j)=>{let c='';if(z.ans!=null){if(o===q.a)c='right';else if(j===z.ans)c='wrong'}return `<button class="opt ${c}" data-act="gpans" data-k="${j}" ${z.ans!=null?'disabled':''}>${esc(o)}</button>`}).join('')}</div>
+ ${z.ans!=null?`<div class="note">${q.opts[z.ans]===q.a?'✓ 正確。':'✗ 正解：'+esc(q.a)+'。'}${esc(q.why)}</div><div class="row"><button class="btn pri" data-act="gpnext">下一題 →</button><button class="btn" data-act="gram" data-k="${esc(g.title)}">看「${esc(g.title.split(' ')[0])}」</button></div>`:''}`;
+}
+function vGList(){
+ let m=0,l=0,n=0,s=0;G.forEach(g=>{const e=P.g[g.title];if(!e||!e[3])n++;else if(e[0]>=5)m++;else l++;if(e&&e[2])s++});
+ const byCat=GCATS.map(c=>{const a=G.filter(g=>g.cat===c);const done=a.filter(g=>(P.g[g.title]||[0])[0]>=5).length;return [c,a.length,done]}).filter(x=>x[1]);
+ return `<div class="ph"><h1>文法進度</h1></div><div class="stats"><div class="stat"><b>${G.length}</b><span>文法主題</span></div><div class="stat"><b>${m}</b><span>已熟練</span></div><div class="stat"><b>${l}</b><span>學習中</span></div><div class="stat"><b>${n}</b><span>尚未開始</span></div><div class="stat"><b>${s}</b><span>★ 星號</span></div><div class="stat"><b>${G.filter(g=>g.pending).length}</b><span>內容待補</span></div></div>
+ <div class="sec"><h3>各分類熟練度</h3>${byCat.map(([c,t,d])=>`<div style="margin:8px 0"><div class="row small" style="justify-content:space-between"><span>${esc(c)}</span><span class="muted">${d} / ${t}</span></div><div class="meter" style="margin:4px 0"><i style="width:${d/t*100}%"></i></div></div>`).join('')}</div>
+ ${s?`<div class="sec"><h3>★ 星號文法</h3><div class="chips">${G.filter(g=>(P.g[g.title]||[])[2]).map(g=>`<button class="chip gl" data-act="gram" data-k="${esc(g.title)}">${esc(g.title)}</button>`).join('')}</div></div>`:''}`;
+}
+
+/* ========= overlay (word / grammar detail, add, search) ========= */
+function openOv(item){S.stack.push(item);S.flip=S.flip;renderOv()}
+function closeOv(all){if(all)S.stack=[];else S.stack.pop();renderOv();if(!S.stack.length)render()}
+function renderOv(){
+ const r=$('ovRoot');const top=S.stack[S.stack.length-1];const oldOv=r.firstChild;const keep=oldOv&&renderOv.last===top?oldOv.scrollTop:0;renderOv.last=top;
+ if(!top){r.innerHTML='';document.body.style.overflow='';return}
+ document.body.style.overflow='hidden';
+ const prev=S.stack[S.stack.length-2];
+ const prevLabel=prev?(prev.t==='w'?(WM.get(prev.k)?.word||prev.k):prev.t==='g'?prev.k.split(' ')[0]:prev.t==='search'?'搜尋':'新增'):'';
+ const isG=top.t==='g';
+ let title='',body='';
+ if(top.t==='w'){const w=WM.get(top.k);title='單字';
+  body=w?`<div class="ctop" style="margin-top:4px"><span class="tag acc">${esc(w.topic)}</span>${stTag(pw(top.k))}${starBtn(top.k)}</div>
+   <div class="head" style="margin-top:6px">${esc(w.word)}</div><div class="ipa"><span>${esc(w.ipa)}</span><span>${esc(w.pos)}</span><button class="spk" data-act="say" data-t="${esc(w.word)}" aria-label="發音">${ICON.spk}</button></div>${wordBack(w)}
+   <div class="rate" style="margin-top:18px"><button class="r0" data-act="orate" data-k="0">忘記</button><button class="r1" data-act="orate" data-k="1">模糊</button><button class="r2" data-act="orate" data-k="2">記得</button></div>`
+   :`<div class="empty">單字庫裡沒有「${esc(top.k)}」。<div style="margin-top:12px"><button class="btn pri" data-act="addPre" data-k="${esc(top.k)}">＋ 加入並自動補齊</button></div></div>`}
+ else if(isG){const g=findGram(top.k);title='文法';
+  body=g?`<div class="ctop" style="margin-top:4px"><span class="tag acc">${esc(g.cat)}</span><span class="tag">${esc(g.level)}</span>${stTag(P.g[g.title])}${starBtn(g.title,true)}</div><div class="gtitle">${esc(g.title)}</div>${gramBody(g)}
+   <div class="rate" style="margin-top:18px"><button class="r0" data-act="ograte" data-k="0">不熟</button><button class="r1" data-act="ograte" data-k="1">有點懂</button><button class="r2" data-act="ograte" data-k="2">掌握了</button></div>`
+   :`<div class="empty">找不到文法「${esc(top.k)}」。</div>`}
+ else if(top.t==='add'){title='新增單字／文法';body=addHTML()}
+ else if(top.t==='search'){title='搜尋';body=searchHTML()}
+ r.innerHTML=`<div class="ov" data-mode="${isG||(top.t==='add'&&S.add&&S.add.type==='g')||(top.t!=='w'&&top.t!=='add'&&S.mode==='g')?'g':'w'}" role="dialog" aria-modal="true"><div class="band"><div class="bar" style="margin:0 auto">
+  ${prev?`<button class="ib back" data-act="back" aria-label="回上一頁">← ${esc(prevLabel.slice(0,14))}</button>`:''}
+  <div class="ttl">${title}</div><button class="ib" data-act="close" aria-label="關閉">✕</button></div></div>
+  <main class="wrap">${body}</main></div>`;
+ const ov=r.firstChild;ov.scrollTop=keep;
+ if(top.t==='search'){const i=$('sq');if(i&&document.activeElement!==i){i.focus();const n=i.value.length;i.setSelectionRange(n,n)}}
+}
+function searchHTML(){
+ const q=S.search||'';const kq=k(q);
+ let ws=[],gs=[];
+ if(kq){ws=W.filter(w=>k(w.word).startsWith(kq)).slice(0,20);if(ws.length<20)ws=ws.concat(W.filter(w=>!k(w.word).startsWith(kq)&&(k(w.word).includes(kq)||w.mean.includes(q)||w.ipa.includes(q)||w.topic===q||k(w.roots).includes(kq))).slice(0,20-ws.length));
+  gs=G.filter(g=>k(g.title).includes(kq)||g.expl.includes(q)||k(g.formula).includes(kq)||g.cat===q).slice(0,10)}
+ return `<input id="sq" class="inp" placeholder="英文、中文、音標、主題、字根、文法…" value="${esc(q)}" data-act="sq" aria-label="搜尋" style="margin-top:6px">
+ ${kq?`${gs.length?`<div class="gcat" style="color:var(--ga)">文法</div><div class="list">${gs.map(g=>`<div class="li" data-act="gram" data-k="${esc(g.title)}"><div class="tx"><div style="font-weight:500">${esc(g.title)}</div><div class="m">${esc(g.formula)}</div></div><span class="lvl">${esc(g.level)}</span></div>`).join('')}</div>`:''}
+ <div class="gcat" style="color:var(--wa)">單字</div>${ws.length?`<div class="list">${ws.map(w=>`<div class="li" data-act="word" data-k="${esc(k(w.word))}"><div class="tx"><span class="w">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)}</span><div class="m">${esc(w.mean||'（待補）')}</div></div></div>`).join('')}</div>`:`<div class="empty">沒有找到。<div style="margin-top:10px"><button class="btn pri" data-act="addPre" data-k="${esc(q)}">＋ 把「${esc(q)}」加入並自動補齊</button></div></div>`}`:'<p class="small muted">同時搜尋單字庫與文法庫。</p>'}`;
+}
+function addHTML(){
+ const a=S.add||(S.add={type:'w',text:'',items:[],busy:false});
+ const canAI=!!sample,canW=!!(mcp||CFG.endpoint);
+ return `<div class="radio" style="margin-top:8px"><button class="btn" data-act="addType" data-k="w" aria-pressed="${a.type==='w'}">單字／片語</button><button class="btn" data-act="addType" data-k="g" aria-pressed="${a.type==='g'}">文法主題</button></div>
+ <p class="small muted">${a.type==='w'?'一行一個，例如：resilient、carry out、mitigate。Claude 先補上詞性、暫定釋義與記憶法；權威音標、釋義、英中對照例句與詞源，由試算表的「權威辭典補齊引擎」在 10 分鐘內自動補上（不使用 AI 造句）。':'一行一個，例如：假設語氣、Subjunctive、介系詞 by/until。Claude 會補齊公式、說明、例句、常見錯誤、句型偵測、練習題與參考資料。'}</p>
+ <textarea class="inp" id="addText" placeholder="${a.type==='w'?'resilient\ncarry out':'假設語氣 Subjunctive'}" ${a.busy?'disabled':''}>${esc(a.text)}</textarea>
+ ${!canAI?'<div class="note warn">此檢視無法呼叫 Claude（請在 claude.ai 或 Claude App 中開啟），無法自動補齊。</div>':''}
+ <div class="row" style="margin-top:10px"><button class="btn pri" data-act="addGo" ${a.busy||!canAI?'disabled':''}>${a.busy?'補齊中…':'AI 自動補齊並預覽'}</button></div>
+ ${a.items.map((it,i)=>`<div class="pv">${it.err?`<b>${esc(it.q)}</b> <span style="color:var(--bad)">— ${esc(it.err)}</span>`:it.row?(a.type==='w'||it.kind==='w'?`<div><span class="en">${esc(it.row[0])}</span> <span class="muted">${esc(it.row[2])} ${esc(it.row[3])}</span> <span class="tag acc">${esc(it.row[1])}</span></div><div style="margin-top:4px">${esc(String(it.row[4]).replace(/^【AI】/,''))} <span class="tag">AI 暫定</span></div><div class="small muted" style="margin-top:4px">記憶法：${esc(it.row[6])}</div>`:`<div style="font-weight:700">${esc(it.row[0])} <span class="lvl">${esc(it.row[2])}</span></div><div class="formula" style="margin-top:6px;font-size:16px">${esc(it.row[3])}</div><div class="small" style="margin-top:6px">${esc(it.row[4])}</div>`)+(it.saved?'<div class="small" style="color:var(--ok);margin-top:6px">✓ 已寫入 Google 試算表</div>':`<div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="addDrop" data-k="${i}">移除</button></div>`):`<b>${esc(it.q)}</b> <span class="muted">補齊中…</span>`}</div>`).join('')}
+ ${a.items.some(it=>it.row&&!it.saved)?`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="addSave" ${!canW||a.busy?'disabled':''}>寫入 Google 試算表（${a.items.filter(it=>it.row&&!it.saved).length} 筆）</button></div>`:''}`;
+}
+async function addGo(){
+ const a=S.add;a.text=$('addText').value;
+ const qs=[...new Set(a.text.split(/\n+/).map(x=>x.trim()).filter(Boolean))].slice(0,15);
+ if(!qs.length){toast('請先輸入要新增的內容');return}
+ a.busy=true;a.items=qs.map(q=>({q}));renderOv();
+ for(const it of a.items){
+  try{
+   if(a.type==='w'){
+    if(!/^[A-Za-z][A-Za-z\s'\-.]*$/.test(it.q)){it.err='請輸入英文單字或片語';continue}
+    if(WM.has(k(it.q))&&!WM.get(k(it.q)).pending){it.err='單字庫已經有這個字了';it.dup=k(it.q);continue}
+    const j=await askJSON(wordPrompt(it.q));
+    if(j.valid===false){it.err='不是有效的英文單字或片語';continue}
+    const word=T(j.corrected)||it.q;if(WM.has(k(word))&&!WM.get(k(word)).pending){it.err=`已存在（${word}）`;continue}
+    it.row=wordRowFrom(word,j);it.kind='w';
+   }else{
+    const j=await askJSON(gramPrompt(it.q));if(j.valid===false){it.err='看起來不是文法主題';continue}
+    it.row=gramRowFrom(j);it.kind='g';if(GM.has(it.row[0])){it.err='文法庫已有：'+it.row[0];it.row=null}
+   }
+  }catch(e){it.err=e&&e.code==='not_granted'?'你尚未允許此 App 使用 Claude':e&&e.code==='rate_limited'?'太頻繁了，請稍候再試':'補齊失敗，請再試一次'}
+  renderOv();
+ }
+ a.busy=false;renderOv();
+}
+async function addSave(){
+ const a=S.add;const todo=a.items.filter(it=>it.row&&!it.saved);if(!todo.length)return;
+ a.busy=true;renderOv();
+ try{
+  const sheet=a.type==='w'?WS:GS;
+  const res=await sheetCall('append_values',{spreadsheetId:SHEET_ID,range:`${sheet}!A1`,values:todo.map(it=>it.row)});
+  let startRow=null;const ur=(res&&(res.updates&&res.updates.updatedRange||res.updatedRange))||'';const m=String(ur).match(/![A-Z]+(\d+)/);if(m)startRow=+m[1];
+  todo.forEach((it,i)=>{it.saved=true;const rn=startRow?startRow+i:0;
+   if(a.type==='w'){const w=rowToWord(it.row,rn);const key=k(w.word);const old=WM.get(key);if(old){Object.assign(old,w)}else{W.push(w);WM.set(key,w)}S.deck.splice(S.idx+1,0,key)}
+   else{const g=rowToGram(it.row,rn);G.push(g);GM.set(g.title,g);GRE=G.filter(x=>x.re)}});
+  toast(`已寫入 ${todo.length} 筆到「${sheet}」`);cacheNow();
+ }catch(e){toast(connErr(e),5000)}
+ a.busy=false;renderOv();
+}
+async function cacheNow(){try{const rows=W.filter(w=>w.row).map(w=>[w.row,...w.raw]);await IDB.set('words',{t:Date.now(),rows});await IDB.set('gram',{t:Date.now(),rows:G.filter(g=>g.row).map(g=>[g.row,...g.raw])})}catch(e){}}
+async function enrichWord(w){
+ const j=await askJSON(wordPrompt(w.word));if(j.valid===false)throw {message:'不是有效單字'};
+ const fresh=wordRowFrom(w.word,j);const cur=w.raw.slice();while(cur.length<21)cur.push('');
+ const out=cur.map((v,i)=>{const s=String(v??'').trim();if(i===4&&(/待補/.test(s)||!s))return fresh[4];if(i===0)return null;if(!s&&fresh[i]!==''&&![8,9,10,11,12,17].includes(i))return fresh[i];return null});
+ if(w.row)await sheetCall('update_values',{spreadsheetId:SHEET_ID,range:`${WS}!A${w.row}:U${w.row}`,values:[out]});
+ const merged=cur.map((v,i)=>out[i]==null?v:out[i]);const nw=rowToWord(merged,w.row);Object.assign(w,nw);
+}
+async function enrichGram(g){
+ const j=await askJSON(gramPrompt(g.title));const fresh=gramRowFrom(j);const cur=g.raw.slice();while(cur.length<13)cur.push('');
+ const out=cur.map((v,i)=>i===0?null:(String(v??'').trim()?null:fresh[i]));
+ if(g.row)await sheetCall('update_values',{spreadsheetId:SHEET_ID,range:`${GS}!A${g.row}:M${g.row}`,values:[out]});
+ const merged=cur.map((v,i)=>out[i]==null?v:out[i]);Object.assign(g,rowToGram(merged,g.row));GRE=G.filter(x=>x.re);
+}
+
+/* ========= events ========= */
+document.addEventListener('click',async ev=>{
+ const el=ev.target.closest('[data-act]');if(!el)return;
+ const act=el.dataset.act,key=el.dataset.k;
+ if(el.tagName==='SELECT'||el.tagName==='INPUT'||el.tagName==='TEXTAREA')return;
+ switch(act){
+  case 'tab':S.tab=key;S.flip=false;window.scrollTo(0,0);render();break;
+  case 'say':ev.stopPropagation();speak(el.dataset.t);break;
+  case 'star':{ev.stopPropagation();const on=toggleStar(key,el.dataset.g==='1');el.classList.toggle('on',on);el.textContent=on?'★':'☆';break}
+  case 'flip':S.flip=!S.flip;S.anim='flip';render();break;
+  case 'prev':go(-1);break;case 'next':go(1);break;
+  case 'topicChip':S.topic=key;buildDeck();S.anim='L';render();break;
+  case 'shuffle':buildDeck();S.anim='L';render();toast('已重新洗牌');break;
+  case 'rate':{const kk=S.tab==='review'?S.revKey:S.deck[S.idx];rate(kk,+key);if(S.tab==='review'){S.revKey=null;S.flip=false;render()}else go(1);break}
+  case 'orate':{const top=S.stack[S.stack.length-1];rate(top.k,+key);toast(['已排入今天再複習','明天再複習','已延長複習間隔'][+key]);closeOv();break}
+  case 'ograte':{const top=S.stack[S.stack.length-1];const g=findGram(top.k);if(g){rate(g.title,+key,true);toast('已記錄')}closeOv();break}
+  case 'grate':{rate(S.gdeck[S.gi],+key,true);gGo(1);break}
+  case 'gprev':gGo(-1);break;case 'gnext':gGo(1);break;
+  case 'gshuffle':S.gdeck=null;S.flip=false;render();break;
+  case 'lstat':S.lstat=key;S.lpage=1;render();break;
+  case 'more':S.lpage++;render();break;
+  case 'mnemoGo':S.qOpen=true;mnemoRun();break;
+  case 'mnemoStop':if(S.mnemo)S.mnemo.run=false;render();break;
+  case 'word':ev.stopPropagation();openOv({t:'w',k:key});break;
+  case 'gram':ev.stopPropagation();openOv({t:'g',k:key});break;
+  case 'back':closeOv();break;case 'close':closeOv(true);break;
+  case 'qstart':startQuiz(key);break;case 'qreset':S.quiz=null;render();break;
+  case 'qans':{const z=S.quiz;z.ans=+key;const it=z.items[z.i];const ok=it.opts[z.ans]===it.key;if(ok)z.score++;else z.wrong.push(it.key);rate(it.key,ok?2:0);render();break}
+  case 'qnext':S.quiz.i++;S.quiz.ans=null;render();break;
+  case 'gpstart':{const cat=($('gpCat')||{}).value||S.gpcat||'';S.gpcat=cat;const all=[];G.forEach(g=>{if(!cat||g.cat===cat)g.qs.forEach(q=>all.push([g,q]))});if(!all.length){toast('這個分類沒有練習題');break}S.gquiz={items:shuffle(all).slice(0,10),i:0,score:0,ans:null,wrong:[]};render();break}
+  case 'gpreset':S.gquiz=null;render();break;
+  case 'gpans':{const z=S.gquiz;z.ans=+key;const [g,q]=z.items[z.i];const ok=q.opts[z.ans]===q.a;if(ok)z.score++;else z.wrong.push(g.title);rate(g.title,ok?2:0,true);render();break}
+  case 'gpnext':S.gquiz.i++;S.gquiz.ans=null;render();break;
+  case 'gqa':{S.gqa=S.gqa||{};S.gqa[key+'#'+el.dataset.i]=+el.dataset.j;if(S.stack.length)renderOv();else render();break}
+  case 'addType':S.add.type=key;S.add.items=[];S.add.text=($('addText')||{}).value||'';renderOv();break;
+  case 'addGo':addGo();break;case 'addSave':addSave();break;
+  case 'addDrop':S.add.items.splice(+key,1);renderOv();break;
+  case 'addPre':{S.add={type:'w',text:key,items:[],busy:false};if(S.stack.length&&S.stack[S.stack.length-1].t==='add')renderOv();else openOv({t:'add'});break}
+  case 'enrichOne':{const w=WM.get(key);if(!w)break;el.disabled=true;el.textContent='補齊中…';try{await enrichWord(w);toast('已補齊並寫回試算表');cacheNow()}catch(e){toast(e&&e.code?connErr(e):'補齊失敗：'+((e&&e.message)||''),4000)}if(S.stack.length)renderOv();render();break}
+  case 'genrich':{const g=findGram(key);if(!g)break;el.disabled=true;el.textContent='補齊中…';try{await enrichGram(g);toast('已補齊並寫回試算表');cacheNow()}catch(e){toast(e&&e.code?connErr(e):'補齊失敗',4000)}if(S.stack.length)renderOv();render();break}
+  case 'enrichBatch':{const list=W.filter(w=>w.pending&&/^[A-Za-z][A-Za-z\s'\-]*$/.test(w.word)).slice(0,10);el.disabled=true;let n=0;for(const w of list){el.textContent=`補齊中… ${n}/${list.length}`;try{await enrichWord(w);n++}catch(e){if(e&&(e.code==='not_granted'||e.code==='needs_reauth'||e.code==='not_in_manifest')){toast(connErr(e),4000);break}}}toast(`已補齊 ${n} 筆並寫回試算表`);cacheNow();render();break}
+ }
+});
+document.addEventListener('toggle',ev=>{if(ev.target.dataset&&ev.target.dataset.act==='qopen')S.qOpen=ev.target.open},true);
+document.addEventListener('change',ev=>{const el=ev.target;const a=el.dataset.act;
+ if(a==='topic'){S.topic=el.value;buildDeck();render()}else if(a==='scope'){S.scope=el.value;buildDeck();render()}
+ else if(a==='ltopic'){S.ltopic=el.value;S.lpage=1;render()}});
+let inT=null;
+document.addEventListener('input',ev=>{const el=ev.target;const a=el.dataset.act;
+ if(a==='lq'||a==='gq'){clearTimeout(inT);inT=setTimeout(()=>{S[a]=el.value;S.lpage=1;const pos=el.selectionStart;render();const n=document.querySelector(`[data-act="${a}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}},220)}
+ if(a==='sq'){clearTimeout(inT);inT=setTimeout(()=>{S.search=el.value;renderOv()},180)}
+ if(el.id==='addText'&&S.add)S.add.text=el.value;});
+function go(d){if(!S.deck.length)return;S.idx=(S.idx+d+S.deck.length)%S.deck.length;S.flip=false;S.anim=d>0?'L':'R';render()}
+function gGo(d){if(!S.gdeck||!S.gdeck.length)return;S.gi=(S.gi+d+S.gdeck.length)%S.gdeck.length;S.flip=false;S.anim=d>0?'L':'R';render()}
+
+/* card gestures: tap = flip, swipe = next/prev, hold example = peek */
+function bindCard(){
+ const c=$('card');if(!c)return;
+ let x0=null,y0=0,t0=0,peeked=false,hold=null;
+ c.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,.tok,.chip'))return;x0=e.clientX;y0=e.clientY;t0=Date.now();peeked=false;
+  const fx=e.target.closest('#fex');if(fx&&fx.dataset.z){hold=setTimeout(()=>{peeked=true;fx.insertAdjacentHTML('afterbegin',`<div class="peek">${esc(fx.dataset.z)}</div>`)},160)}});
+ const end=e=>{clearTimeout(hold);const pk=c.querySelector('.peek');if(pk)pk.remove();
+  if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;
+  if(peeked)return;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.3){if(S.tab==='study')go(dx<0?1:-1);else if(S.tab==='gstudy')gGo(dx<0?1:-1);return}
+  if(Math.abs(dx)<10&&Math.abs(dy)<10&&Date.now()-t0<600&&!e.target.closest('button,a,.tok,.chip,select,input,textarea')){const sel=window.getSelection&&String(window.getSelection());if(sel&&sel.trim())return;S.flip=!S.flip;S.anim='flip';const y=window.scrollY;render();if(!S.flip){const c2=$('card');if(c2&&c2.getBoundingClientRect().top<0)c2.scrollIntoView({block:'start',behavior:'smooth'})}}};
+ c.addEventListener('pointerup',end);c.addEventListener('pointercancel',()=>{clearTimeout(hold);x0=null;const pk=c.querySelector('.peek');if(pk)pk.remove()});
+ c.addEventListener('contextmenu',e=>e.preventDefault());
+}
+document.addEventListener('keydown',e=>{
+ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(e.key==='Escape'&&S.stack.length){closeOv(true);return}
+ if(S.stack.length){if(e.key==='Backspace'){e.preventDefault();closeOv()}return}
+ const st=S.tab==='study',gs=S.tab==='gstudy';
+ if(e.key===' '&&(st||gs||S.tab==='review')){e.preventDefault();S.flip=!S.flip;S.anim='flip';render()}
+ else if(e.key==='ArrowRight'){st?go(1):gs&&gGo(1)}else if(e.key==='ArrowLeft'){st?go(-1):gs&&gGo(-1)}
+ else if((e.key==='s'||e.key==='S')&&(st||gs)){const kk=st?S.deck[S.idx]:S.gdeck&&S.gdeck[S.gi];if(kk){toggleStar(kk,gs);render()}}
+});
+$('mW').onclick=()=>{if(S.mode==='w')return;S.mode='w';S.tab='study';S.flip=false;render()};
+$('mG').onclick=()=>{if(S.mode==='g')return;S.mode='g';S.tab='gtopics';S.flip=false;render()};
+$('bSearch').onclick=()=>{S.search=S.search||'';openOv({t:'search'})};
+$('bAdd').onclick=()=>{S.add={type:S.mode==='g'?'g':'w',text:'',items:[],busy:false};openOv({t:'add'})};
+$('bSync').onclick=()=>syncAll(true);
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+function isDark(){const ui=document.documentElement.dataset.ui;if(ui)return ui==='dark';const th=document.documentElement.dataset.theme;if(th)return th==='dark';try{return matchMedia('(prefers-color-scheme: dark)').matches}catch(e){return false}}
+function paintTheme(){const d=isDark();document.documentElement.classList.toggle('dk',d);$('bTheme').innerHTML=d?SUN:MOON;$('bTheme').setAttribute('aria-label',d?'切換成淺色模式':'切換成深色模式');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#0b0c0f':'#ffffff'}
+{const ui=ls('lex2.ui');if(ui==='light'||ui==='dark')document.documentElement.dataset.ui=ui}
+paintTheme();
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTheme);new MutationObserver(paintTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']})}catch(e){}
+$('bTheme').onclick=()=>{const next=isDark()?'light':'dark';document.documentElement.dataset.ui=next;ls('lex2.ui',next);paintTheme();toast(next==='dark'?'已切換為深色模式':'已切換為淺色模式',1400)};
+
+/* ========= keep card headwords on one line ========= */
+function fitOne(el,min){el.style.fontSize='';const avail=el.parentElement.clientWidth-(parseFloat(getComputedStyle(el.parentElement).paddingLeft)||0)-(parseFloat(getComputedStyle(el.parentElement).paddingRight)||0);if(!avail)return;const fs=parseFloat(getComputedStyle(el).fontSize);const need=el.scrollWidth;if(need>avail)el.style.fontSize=Math.max(min,Math.floor(fs*avail/need*10)/10)+'px'}
+function fitCards(){document.querySelectorAll('.head').forEach(e=>fitOne(e,12));document.querySelectorAll('.bhead .en').forEach(e=>fitOne(e,12))}
+addEventListener('resize',()=>requestAnimationFrame(fitCards));{const _ro=renderOv;renderOv=function(){_ro();fitCards()}}try{document.fonts.ready.then(fitCards)}catch(e){}
+
+/* ========= horizontal chip rows: mouse drag + wheel ========= */
+{let d=null,swallow=false;
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;const r=e.target.closest('.scroll');if(!r||r.scrollWidth<=r.clientWidth)return;d={r,x:e.clientX,s:r.scrollLeft,moved:false}});
+document.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x;if(!d.moved&&Math.abs(dx)>5){d.moved=true;d.r.classList.add('dragging')}if(d.moved){d.r.scrollLeft=d.s-dx;e.preventDefault()}});
+const end=()=>{if(!d)return;if(d.moved){swallow=true;setTimeout(()=>swallow=false,0)}d.r.classList.remove('dragging');d=null};
+document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+document.addEventListener('click',e=>{if(swallow&&e.target.closest('.scroll')){e.preventDefault();e.stopImmediatePropagation();swallow=false}},true);
+document.addEventListener('wheel',e=>{const r=e.target.closest('.scroll');if(!r||r.scrollWidth<=r.clientWidth)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){const before=r.scrollLeft;r.scrollLeft+=e.deltaY;if(r.scrollLeft!==before)e.preventDefault()}},{passive:false});
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('.scroll'))e.preventDefault()});}
+
+/* ========= boot ========= */
+(async()=>{
+ P=Object.assign({w:{},g:{}},ls('lex2.progress')||{});
+ await IDB.open();
+ const [cw,cg]=await Promise.all([IDB.get('words'),IDB.get('gram')]);
+ if(cg&&cg.rows)indexGram(cg.rows);
+ if(cw&&cw.rows){indexWords(cw.rows);buildDeck();setStatus(`本機快取 ${W.length.toLocaleString()} 字`)}
+ render();
+ const cl=window.claude&&window.claude.use?window.claude:null;
+ if(cl){
+  [mcp,sample,db]=await Promise.all(['mcp','sample','db'].map(n=>cl.use(n).catch(()=>null)));
+  try{const u=await cl.use('user');uid=u?await u.id():null}catch(e){uid=null}
+ }
+ if(cloudOn())await loadCloudProgress();
+ const stale=!cw||!cw.rows||Date.now()-cw.t>6*3600e3||!cg;
+ if(stale)await syncAll();else{setStatus(`${W.length.toLocaleString()} 字・${G.length} 個文法（快取 ${new Date(cw.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}）`,!!mcp);render()}
+ if(dirty.size)flush();
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+})();
+}
+</script>
+</body>
+</html>
