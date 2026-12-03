@@ -1091,6 +1091,8 @@ $('bUser').onclick=()=>switchUser(CUR==='hank'?'dia':'hank');
  {const u=ls('lex2.user');if(USERS[u])CUR=u}
  loadLocalProgress();paintUser();
  await IDB.open();
+ // 要求永久儲存，避免手機在空間不足時清掉本機字詞資料
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
  const [cw,cg]=await Promise.all([IDB.get('words'),IDB.get('gram')]);
  if(cg&&cg.rows)indexGram(cg.rows);
  if(cw&&cw.rows){indexWords(cw.rows);buildDeck();setStatus(`本機快取 ${W.length.toLocaleString()} 字`)}
@@ -1101,8 +1103,9 @@ $('bUser').onclick=()=>switchUser(CUR==='hank'?'dia':'hank');
   try{const u=await cl.use('user');uid=u?await u.id():null}catch(e){uid=null}
  }
  if(cloudOn())await loadCloudProgress();
- const stale=!cw||!cw.rows||Date.now()-cw.t>6*3600e3||!cg;
- if(stale)await syncAll();else{setStatus(`${W.length.toLocaleString()} 字・${G.length} 個文法（快取 ${new Date(cw.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}）`,!!mcp);render()}
+ // 只在手機上還沒有任何字詞資料時自動同步；之後一律用本機資料，後台有更新時再手動按「↻ 同步」
+ const empty=!cw||!cw.rows||!cw.rows.length||!cg;
+ if(empty)await syncAll();else{setStatus(`${W.length.toLocaleString()} 字・${G.length} 個文法（本機・上次同步 ${new Date(cw.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}）`,true);render()}
  if(dirty.size)flush();
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});

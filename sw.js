@@ -1,5 +1,5 @@
 // Lexicon Studio service worker: 快取應用外殼，讓離線時也能開啟；資料 API 不快取
-const CACHE = 'lexicon-shell-v4';
+const CACHE = 'lexicon-shell-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-96.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
