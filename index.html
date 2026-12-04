@@ -160,6 +160,9 @@ button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:n
 .chip.gl{border-color:transparent;color:var(--ga);background:var(--gaS);font-weight:500}
 .chip.wl{border-color:transparent;color:var(--wa);background:var(--waS);font-weight:500}
 .chip.add{border-style:dashed;color:var(--mute);background:transparent}
+.hchip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:999px;overflow:hidden}
+.hchip .chip{border:0;border-radius:0;padding-right:6px;background:transparent}
+.hchip .hx{border:0;background:transparent;color:var(--mute);min-width:34px;min-height:36px;font-size:13px;padding:0 10px 0 4px}
 .quote{border-left:3px solid var(--acc);padding:2px 0 2px 14px}
 .quote .e{font-family:Newsreader,Georgia,serif;font-style:italic;font-size:18.5px;line-height:1.45}
 .dict{display:flex;gap:8px;flex-wrap:wrap}
@@ -778,9 +781,9 @@ function vList(){
  ${S.lstat==='p'&&c.p?`<div class="note warn">${c.p} 筆單字的中文還是空白或「待補」。${sample&&mcp?`<button class="btn pri" data-act="enrichBatch" style="margin-left:6px">AI 補齊前 10 筆</button>`:'（需在 claude.ai 開啟才能用 AI 補齊）'}</div>`:''}
  <div class="row" style="margin-bottom:8px"><input class="inp" style="flex:1 1 180px" placeholder="搜尋英文或中文" value="${esc(S.lq)}" data-act="lq" aria-label="搜尋單字"><select class="sel" data-act="ltopic" aria-label="主題"><option value="">全部主題</option>${TOPICS.map(x=>`<option ${S.ltopic===x?'selected':''}>${x}</option>`).join('')}</select></div>
  <div class="row" style="margin-bottom:8px;align-items:center"><span class="small muted" style="white-space:nowrap">排序</span><select class="sel" style="flex:1" data-act="lsort" aria-label="排序方式">${[['def','預設順序'],['az','字母 A → Z'],['za','字母 Z → A'],['star','★ 星號優先'],['low','熟悉度 低 → 高（先練不熟的）'],['high','熟悉度 高 → 低'],['due','複習到期最早'],['newest','最新加入'],['len','字長 短 → 長']].map(([v,l])=>`<option value="${v}" ${S.lsort===v?'selected':''}>${l}</option>`).join('')}</select></div>
- <div class="small muted" style="margin-bottom:4px">${arr.length.toLocaleString()} 筆</div>
+ <div id="lres"><div class="small muted" style="margin-bottom:4px">${arr.length.toLocaleString()} 筆</div>
  <div class="list">${shown.map(w=>{const key=k(w.word),e=pw(key),lk=learned(e);return `<div class="li" data-act="word" data-k="${esc(key)}"><span class="pill ${lk?'k':state(e)}"></span><div class="tx"><div><span class="w">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)}</span>${lk?' <span class="tag" style="color:var(--acc)">已學會</span>':''}</div><div class="m">${esc(w.pending?'（中文待補）':w.mean)}</div></div>${lk?`<button class="btn unl" data-act="unlearn" data-k="${esc(key)}" aria-label="取消已學會，放回字卡">↺ 放回字卡</button>`:''}${starBtn(key)}</div>`}).join('')}</div>
- ${arr.length>shown.length?`<div class="tap"><button class="btn" data-act="more">顯示更多</button></div>`:''}`;
+ ${arr.length>shown.length?`<div class="tap"><button class="btn" data-act="more">顯示更多</button></div>`:''}</div>`;
 }
 function vQuiz(){
  const z=S.quiz;
@@ -806,7 +809,7 @@ function vGTopics(){
  const q=k(S.gq);const list=G.filter(g=>!q||k(g.title).includes(q)||g.expl.includes(S.gq)||k(g.formula).includes(q));
  const cats=[...new Set(list.map(g=>g.cat))].sort((a,b)=>(GCATS.indexOf(a)+99)%99-(GCATS.indexOf(b)+99)%99);
  return `<div class="ph"><h1>文法目錄</h1><span>${G.length} 個主題</span></div><input class="inp" placeholder="搜尋文法（例如：假設、被動、relative）" value="${esc(S.gq)}" data-act="gq" aria-label="搜尋文法">
- ${cats.map(c=>`<div class="gcat">${esc(c)}</div><div class="list">${list.filter(g=>g.cat===c).map(g=>`<div class="li" data-act="gram" data-k="${esc(g.title)}"><span class="pill ${gstate(g.title)}"></span><div class="tx"><div style="font-weight:500">${esc(g.title)}</div><div class="m">${esc(g.formula||plainText(g.expl).slice(0,80)||'（待補）')}</div></div><span class="lvl">${esc(g.level)}</span>${starBtn(g.title,true)}</div>`).join('')}</div>`).join('')}`;
+ <div id="gres">${cats.map(c=>`<div class="gcat">${esc(c)}</div><div class="list">${list.filter(g=>g.cat===c).map(g=>`<div class="li" data-act="gram" data-k="${esc(g.title)}"><span class="pill ${gstate(g.title)}"></span><div class="tx"><div style="font-weight:500">${esc(g.title)}</div><div class="m">${esc(g.formula||plainText(g.expl).slice(0,80)||'（待補）')}</div></div><span class="lvl">${esc(g.level)}</span>${starBtn(g.title,true)}</div>`).join('')}</div>`).join('')||(q?'<div class="empty">沒有找到。</div>':'')}</div>`;
 }
 function gramBody(g){
  const exWords=new Set();
@@ -864,7 +867,7 @@ function vGList(){
 function openOv(item){S.stack.push(item);S.flip=S.flip;renderOv()}
 function closeOv(all){if(all)S.stack=[];else S.stack.pop();renderOv();if(!S.stack.length)render()}
 function renderOv(){
- const r=$('ovRoot');const top=S.stack[S.stack.length-1];const oldOv=r.firstChild;const keep=oldOv&&renderOv.last===top?oldOv.scrollTop:0;renderOv.last=top;
+ const r=$('ovRoot');const top=S.stack[S.stack.length-1];const oldOv=r.firstChild;const sameTop=!!oldOv&&renderOv.last===top;const keep=sameTop?oldOv.scrollTop:0;renderOv.last=top;
  if(!top){r.innerHTML='';document.body.style.overflow='';return}
  document.body.style.overflow='hidden';
  const prev=S.stack[S.stack.length-2];
@@ -887,7 +890,7 @@ function renderOv(){
   ${prev?`<button class="ib back" data-act="back" aria-label="回上一頁">← ${esc(prevLabel.slice(0,14))}</button>`:''}
   <div class="ttl">${title}</div><button class="ib" data-act="close" aria-label="關閉">✕</button></div></div>
   <main class="wrap">${body}</main></div>`;
- const ov=r.firstChild;ov.scrollTop=keep;
+ const ov=r.firstChild;if(oldOv&&sameTop)ov.style.animation='none';ov.scrollTop=keep;
  if(top.t==='search'){const i=$('sq');if(i&&document.activeElement!==i){i.focus();const n=i.value.length;i.setSelectionRange(n,n)}}
 }
 function searchHTML(){
@@ -895,10 +898,20 @@ function searchHTML(){
  let ws=[],gs=[];
  if(kq){ws=W.filter(w=>k(w.word).startsWith(kq)).slice(0,20);if(ws.length<20)ws=ws.concat(W.filter(w=>!k(w.word).startsWith(kq)&&(k(w.word).includes(kq)||w.mean.includes(q)||w.ipa.includes(q)||w.topic===q||k(w.roots).includes(kq))).slice(0,20-ws.length));
   gs=G.filter(g=>k(g.title).includes(kq)||g.expl.includes(q)||k(g.formula).includes(kq)||g.cat===q).slice(0,10)}
- return `<input id="sq" class="inp" placeholder="英文、中文、音標、主題、字根、文法…" value="${esc(q)}" data-act="sq" aria-label="搜尋" style="margin-top:6px">
- ${kq?`${gs.length?`<div class="gcat" style="color:var(--ga)">文法</div><div class="list">${gs.map(g=>`<div class="li" data-act="gram" data-k="${esc(g.title)}"><div class="tx"><div style="font-weight:500">${esc(g.title)}</div><div class="m">${esc(g.formula)}</div></div><span class="lvl">${esc(g.level)}</span></div>`).join('')}</div>`:''}
- <div class="gcat" style="color:var(--wa)">單字</div>${ws.length?`<div class="list">${ws.map(w=>`<div class="li" data-act="word" data-k="${esc(k(w.word))}"><div class="tx"><span class="w">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)}</span><div class="m">${esc(w.mean||'（待補）')}</div></div></div>`).join('')}</div>`:`<div class="empty">沒有找到。<div style="margin-top:10px"><button class="btn pri" data-act="addPre" data-k="${esc(q)}">＋ 把「${esc(q)}」加入並自動補齊</button></div></div>`}`:'<p class="small muted">同時搜尋單字庫與文法庫。</p>'}`;
+ return `<input id="sq" class="inp" placeholder="英文、中文、音標、主題、字根、文法…" value="${esc(q)}" data-act="sq" aria-label="搜尋" style="margin-top:6px" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+ <div id="sres">${kq?`${gs.length?`<div class="gcat" style="color:var(--ga)">文法</div><div class="list">${gs.map(g=>`<div class="li" data-act="gram" data-k="${esc(g.title)}"><div class="tx"><div style="font-weight:500">${esc(g.title)}</div><div class="m">${esc(g.formula)}</div></div><span class="lvl">${esc(g.level)}</span></div>`).join('')}</div>`:''}
+ <div class="gcat" style="color:var(--wa)">單字</div>${ws.length?`<div class="list">${ws.map(w=>`<div class="li" data-act="word" data-k="${esc(k(w.word))}"><div class="tx"><span class="w">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)}</span><div class="m">${esc(w.mean||'（待補）')}</div></div></div>`).join('')}</div>`:`<div class="empty">沒有找到。<div style="margin-top:10px"><button class="btn pri" data-act="addPre" data-k="${esc(q)}">＋ 把「${esc(q)}」加入並自動補齊</button></div></div>`}`:histHTML()}</div>`;
 }
+/* search history (per user, newest first, max 20) */
+const HKEY=()=>'lex2.searchHist'+(CUR==='hank'?'':'.'+CUR);
+function hist(){const h=ls(HKEY());return Array.isArray(h)?h:[]}
+function histAdd(q){q=String(q||'').trim();if(!q)return;const kq=k(q);ls(HKEY(),[q,...hist().filter(x=>k(x)!==kq)].slice(0,20))}
+function histHTML(){const h=hist();
+ return `${h.length?`<div class="row" style="justify-content:space-between;align-items:center;margin:16px 0 8px"><span class="gcat" style="margin:0">最近搜尋</span><button class="btn" style="min-height:32px;padding:4px 12px;font-size:13px" data-act="histClear">清除全部</button></div>
+ <div class="chips">${h.map(x=>`<span class="hchip"><button class="chip" data-act="histUse" data-k="${esc(x)}">${esc(x)}</button><button class="hx" data-act="histDel" data-k="${esc(x)}" aria-label="刪除「${esc(x)}」">✕</button></span>`).join('')}</div>`:''}
+ <p class="small muted" style="margin-top:14px">同時搜尋單字庫與文法庫。${h.length?'':'搜尋過的字會記在這裡。'}</p>`}
+function patchPart(html,id){const cur=$(id);if(!cur)return false;const t=document.createElement('template');t.innerHTML=html;const n=t.content.getElementById(id);if(!n)return false;cur.replaceWith(n);return true}
+function updSearch(){if(!patchPart(searchHTML(),'sres'))renderOv()}
 function addHTML(){
  const a=S.add||(S.add={type:'w',text:'',items:[],busy:false});
  const canAI=!!sample,canW=!!(mcp||CFG.endpoint);
@@ -963,6 +976,7 @@ async function enrichGram(g){
 }
 
 /* ========= events ========= */
+function searchMark(){const top=S.stack[S.stack.length-1];if(top&&top.t==='search'){const i=$('sq');const v=i?i.value:S.search;if(String(v||'').trim())histAdd(v)}}
 document.addEventListener('click',async ev=>{
  const el=ev.target.closest('[data-act]');if(!el)return;
  const act=el.dataset.act,key=el.dataset.k;
@@ -989,9 +1003,12 @@ document.addEventListener('click',async ev=>{
   case 'more':S.lpage++;render();break;
   case 'mnemoGo':S.qOpen=true;mnemoRun();break;
   case 'mnemoStop':if(S.mnemo)S.mnemo.run=false;render();break;
-  case 'word':ev.stopPropagation();openOv({t:'w',k:key});break;
-  case 'gram':ev.stopPropagation();openOv({t:'g',k:key});break;
-  case 'back':closeOv();break;case 'close':closeOv(true);break;
+  case 'word':ev.stopPropagation();searchMark();openOv({t:'w',k:key});break;
+  case 'gram':ev.stopPropagation();searchMark();openOv({t:'g',k:key});break;
+  case 'back':searchMark();closeOv();break;case 'close':searchMark();closeOv(true);break;
+  case 'histUse':{S.search=key;histAdd(key);const i=$('sq');if(i){i.value=key;i.focus()}updSearch();break}
+  case 'histDel':{ev.stopPropagation();const kq=k(key);ls(HKEY(),hist().filter(x=>k(x)!==kq));updSearch();break}
+  case 'histClear':ls(HKEY(),[]);updSearch();break;
   case 'qstart':startQuiz(key);break;case 'qreset':S.quiz=null;render();break;
   case 'qans':{const z=S.quiz;z.ans=+key;const it=z.items[z.i];const ok=it.opts[z.ans]===it.key;if(ok)z.score++;else z.wrong.push(it.key);rate(it.key,ok?2:0);render();break}
   case 'qnext':S.quiz.i++;S.quiz.ans=null;render();break;
@@ -1014,9 +1031,13 @@ document.addEventListener('change',ev=>{const el=ev.target;const a=el.dataset.ac
  if(a==='topic'){S.topic=el.value;buildDeck();render()}else if(a==='scope'){S.scope=el.value;buildDeck();render()}
  else if(a==='ltopic'){S.ltopic=el.value;S.lpage=1;render()}else if(a==='lsort'){S.lsort=el.value;S.lpage=1;render()}});
 let inT=null;
+function liveQuery(el){const a=el.dataset.act;
+ if(a==='lq'||a==='gq'){clearTimeout(inT);inT=setTimeout(()=>{S[a]=el.value;S.lpage=1;const v=a==='lq'?vList:vGTopics;if(!patchPart(v(),a==='lq'?'lres':'gres'))render()},200)}
+ if(a==='sq'){clearTimeout(inT);inT=setTimeout(()=>{S.search=el.value;updSearch()},160)}}
+document.addEventListener('compositionend',ev=>{if(ev.target.dataset&&ev.target.dataset.act)liveQuery(ev.target)});
+document.addEventListener('keydown',ev=>{const el=ev.target;if(ev.key==='Enter'&&!ev.isComposing&&el.dataset&&el.dataset.act==='sq'){S.search=el.value;histAdd(el.value);clearTimeout(inT);updSearch();el.blur()}},true);
 document.addEventListener('input',ev=>{const el=ev.target;const a=el.dataset.act;
- if(a==='lq'||a==='gq'){clearTimeout(inT);inT=setTimeout(()=>{S[a]=el.value;S.lpage=1;const pos=el.selectionStart;render();const n=document.querySelector(`[data-act="${a}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}},220)}
- if(a==='sq'){clearTimeout(inT);inT=setTimeout(()=>{S.search=el.value;renderOv()},180)}
+ if((a==='lq'||a==='gq'||a==='sq')&&!ev.isComposing)liveQuery(el);
  if(el.id==='addText'&&S.add)S.add.text=el.value;});
 function go(d){if(!S.deck.length)return;S.idx=(S.idx+d+S.deck.length)%S.deck.length;S.flip=false;S.anim=d>0?'L':'R';render()}
 function gGo(d){if(!S.gdeck||!S.gdeck.length)return;S.gi=(S.gi+d+S.gdeck.length)%S.gdeck.length;S.flip=false;S.anim=d>0?'L':'R';render()}
