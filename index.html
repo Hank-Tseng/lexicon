@@ -688,7 +688,7 @@ function vStudy(){
  const w=WM.get(S.deck[S.idx]);if(!w){S.idx=0;return vStudy()}
  return filterBar()+`<div class="stage">${cardHTML(w)}</div>
   <div class="counter"><span>第 ${(S.idx+1).toLocaleString()} 張</span><span>共 ${S.deck.length.toLocaleString()} 張</span></div><div class="bar2"><i style="width:${(S.idx+1)/S.deck.length*100}%"></i></div>
-  ${S.flip?rateBar():''}
+  ${rateBar()}
   <button class="btn learnBtn" data-act="learn">✓ 已學會（不再出現在字卡）</button>
   <div class="navx"><button class="btn" data-act="prev">← 上一張</button><button class="btn" data-act="next">下一張 →</button></div>`;
 }
@@ -696,9 +696,14 @@ function rateBar(){return `<div class="rate"><button class="r0" data-act="rate" 
 function vReview(){
  const due=dueList();
  if(!due.length)return `<div class="ph"><h1>今日複習</h1></div><div class="empty"><span class="big">Done.</span>今天沒有到期的單字<br><span class="small">在「學習」卡片背面按「忘記／模糊／記得」，系統會用間隔重複安排複習日。</span></div>`;
- const key=k(due[0].word);
+ S.ri=Math.min(Math.max(S.ri|0,0),due.length-1);
+ const cur=due[S.ri],key=k(cur.word);
  if(S.revKey!==key){S.revKey=key;S.flip=false;S.anim=S.anim||'L'}
- return `<div class="ph"><h1>今日複習</h1><span>剩 ${due.length} 張</span></div><div class="stage">${cardHTML(due[0])}</div>${S.flip?rateBar():'<div class="tap">先回想意思，再點卡片翻面</div>'}<button class="btn learnBtn" data-act="learn">✓ 已學會（不再出現在字卡）</button>`;
+ return `<div class="ph"><h1>今日複習</h1><span>剩 ${due.length} 張</span></div><div class="stage">${cardHTML(cur)}</div>
+  <div class="counter"><span>第 ${S.ri+1} 張</span><span>共 ${due.length} 張</span></div><div class="bar2"><i style="width:${(S.ri+1)/due.length*100}%"></i></div>
+  ${rateBar()}
+  <button class="btn learnBtn" data-act="learn">✓ 已學會（不再出現在字卡）</button>
+  <div class="navx"><button class="btn" data-act="rprev">← 上一張</button><button class="btn" data-act="rnext">下一張 →</button></div>`;
 }
 function quality(){
  const q={total:W.length,mean:0,ai:0,ipa:0,ex:0,exzh:0,src:0,senses:0,roots:0,mnemo:0,quote:0,ox:0,queued:0};
@@ -987,9 +992,10 @@ document.addEventListener('click',async ev=>{
   case 'star':{ev.stopPropagation();const on=toggleStar(key,el.dataset.g==='1');el.classList.toggle('on',on);el.textContent=on?'★':'☆';break}
   case 'flip':S.flip=!S.flip;S.anim='flip';render();break;
   case 'prev':go(-1);break;case 'next':go(1);break;
+  case 'rprev':rGo(-1);break;case 'rnext':rGo(1);break;
   case 'topicChip':S.topic=key;buildDeck();S.anim='L';render();break;
   case 'shuffle':buildDeck();S.anim='L';render();toast('已重新洗牌');break;
-  case 'rate':{const kk=S.tab==='review'?S.revKey:S.deck[S.idx];rate(kk,+key);if(S.tab==='review'){S.revKey=null;S.flip=false;render()}else go(1);break}
+  case 'rate':{const kk=S.tab==='review'?S.revKey:S.deck[S.idx];rate(kk,+key);if(S.tab==='review'){const d2=dueList();if(d2[S.ri|0]&&k(d2[S.ri|0].word)===kk)S.ri=(S.ri|0)+1;if((S.ri|0)>=d2.length)S.ri=0;S.revKey=null;S.flip=false;S.anim='L';render()}else go(1);break}
   case 'orate':{const top=S.stack[S.stack.length-1];rate(top.k,+key);toast(['已排入今天再複習','明天再複習','已延長複習間隔'][+key]);closeOv();break}
   case 'ograte':{const top=S.stack[S.stack.length-1];const g=findGram(top.k);if(g){rate(g.title,+key,true);toast('已記錄')}closeOv();break}
   case 'grate':{rate(S.gdeck[S.gi],+key,true);gGo(1);break}
@@ -1039,6 +1045,7 @@ document.addEventListener('keydown',ev=>{const el=ev.target;if(ev.key==='Enter'&
 document.addEventListener('input',ev=>{const el=ev.target;const a=el.dataset.act;
  if((a==='lq'||a==='gq'||a==='sq')&&!ev.isComposing)liveQuery(el);
  if(el.id==='addText'&&S.add)S.add.text=el.value;});
+function rGo(d){const n=dueList().length;if(!n)return;S.ri=((S.ri|0)+d+n)%n;S.revKey=null;S.flip=false;S.anim=d>0?'L':'R';render()}
 function go(d){if(!S.deck.length)return;S.idx=(S.idx+d+S.deck.length)%S.deck.length;S.flip=false;S.anim=d>0?'L':'R';render()}
 function gGo(d){if(!S.gdeck||!S.gdeck.length)return;S.gi=(S.gi+d+S.gdeck.length)%S.gdeck.length;S.flip=false;S.anim=d>0?'L':'R';render()}
 
@@ -1051,7 +1058,7 @@ function bindCard(){
  const end=e=>{clearTimeout(hold);const pk=c.querySelector('.peek');if(pk)pk.remove();
   if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;
   if(peeked)return;
-  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.3){if(S.tab==='study')go(dx<0?1:-1);else if(S.tab==='gstudy')gGo(dx<0?1:-1);return}
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.3){if(S.tab==='study')go(dx<0?1:-1);else if(S.tab==='review')rGo(dx<0?1:-1);else if(S.tab==='gstudy')gGo(dx<0?1:-1);return}
   if(Math.abs(dx)<10&&Math.abs(dy)<10&&Date.now()-t0<600&&!e.target.closest('button,a,.tok,.chip,select,input,textarea')){const sel=window.getSelection&&String(window.getSelection());if(sel&&sel.trim())return;S.flip=!S.flip;S.anim='flip';const y=window.scrollY;render();if(!S.flip){const c2=$('card');if(c2&&c2.getBoundingClientRect().top<0)c2.scrollIntoView({block:'start',behavior:'smooth'})}}};
  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',()=>{clearTimeout(hold);x0=null;const pk=c.querySelector('.peek');if(pk)pk.remove()});
  c.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1062,7 +1069,7 @@ document.addEventListener('keydown',e=>{
  if(S.stack.length){if(e.key==='Backspace'){e.preventDefault();closeOv()}return}
  const st=S.tab==='study',gs=S.tab==='gstudy';
  if(e.key===' '&&(st||gs||S.tab==='review')){e.preventDefault();S.flip=!S.flip;S.anim='flip';render()}
- else if(e.key==='ArrowRight'){st?go(1):gs&&gGo(1)}else if(e.key==='ArrowLeft'){st?go(-1):gs&&gGo(-1)}
+ else if(e.key==='ArrowRight'){st?go(1):gs?gGo(1):S.tab==='review'&&rGo(1)}else if(e.key==='ArrowLeft'){st?go(-1):gs?gGo(-1):S.tab==='review'&&rGo(-1)}
  else if((e.key==='s'||e.key==='S')&&(st||gs)){const kk=st?S.deck[S.idx]:S.gdeck&&S.gdeck[S.gi];if(kk){toggleStar(kk,gs);render()}}
 });
 $('mW').onclick=()=>{if(S.mode==='w')return;S.mode='w';S.tab='study';S.flip=false;render()};
