@@ -923,8 +923,10 @@ function addHTML(){
  return `<div class="radio" style="margin-top:8px"><button class="btn" data-act="addType" data-k="w" aria-pressed="${a.type==='w'}">單字／片語</button><button class="btn" data-act="addType" data-k="g" aria-pressed="${a.type==='g'}">文法主題</button></div>
  <p class="small muted">${a.type==='w'?'一行一個，例如：resilient、carry out、mitigate。Claude 先補上詞性、暫定釋義與記憶法；權威音標、釋義、英中對照例句與詞源，由試算表的「權威辭典補齊引擎」在 10 分鐘內自動補上（不使用 AI 造句）。':'一行一個，例如：假設語氣、Subjunctive、介系詞 by/until。Claude 會補齊公式、說明、例句、常見錯誤、句型偵測、練習題與參考資料。'}</p>
  <textarea class="inp" id="addText" placeholder="${a.type==='w'?'resilient\ncarry out':'假設語氣 Subjunctive'}" ${a.busy?'disabled':''}>${esc(a.text)}</textarea>
- ${!canAI?'<div class="note warn">此檢視無法呼叫 Claude（請在 claude.ai 或 Claude App 中開啟），無法自動補齊。</div>':''}
- <div class="row" style="margin-top:10px"><button class="btn pri" data-act="addGo" ${a.busy||!canAI?'disabled':''}>${a.busy?'補齊中…':'AI 自動補齊並預覽'}</button></div>
+ ${!canAI&&a.type==='w'&&CFG.endpoint?`<div class="note">在 Claude 以外開啟時，單字會直接寫入試算表，詞性、釋義、例句等內容由「權威辭典補齊引擎」約 10 分鐘內補上；記憶法可之後在 Claude 裡補。</div>
+ <div class="row" style="margin-top:10px"><button class="btn pri" data-act="addPlain" ${a.busy?'disabled':''}>${a.busy?'寫入中…':'寫入 Google 試算表'}</button></div>`:`${!canAI?'<div class="note warn">此檢視無法呼叫 Claude（請在 claude.ai 或 Claude App 中開啟），文法主題無法自動補齊。</div>':''}
+ <div class="row" style="margin-top:10px"><button class="btn pri" data-act="addGo" ${a.busy||!canAI?'disabled':''}>${a.busy?'補齊中…':'AI 自動補齊並預覽'}</button></div>`}
+ ${a.plain&&a.plain.length?`<div class="pv">${a.plain.map(x=>`<div><b>${esc(x.w)}</b> <span class="small" style="color:${x.ok?'var(--ok)':'var(--bad)'}">${x.ok?'✓ 已寫入，等待補齊引擎補內容':'— '+esc(x.err)}</span></div>`).join('')}</div>`:''}
  ${a.items.map((it,i)=>`<div class="pv">${it.err?`<b>${esc(it.q)}</b> <span style="color:var(--bad)">— ${esc(it.err)}</span>`:it.row?(a.type==='w'||it.kind==='w'?`<div><span class="en">${esc(it.row[0])}</span> <span class="muted">${esc(it.row[2])} ${esc(it.row[3])}</span> <span class="tag acc">${esc(it.row[1])}</span></div><div style="margin-top:4px">${esc(String(it.row[4]).replace(/^【AI】/,''))} <span class="tag">AI 暫定</span></div><div class="small muted" style="margin-top:4px">記憶法：${esc(it.row[6])}</div>`:`<div style="font-weight:700">${esc(it.row[0])} <span class="lvl">${esc(it.row[2])}</span></div><div class="formula" style="margin-top:6px;font-size:16px">${esc(it.row[3])}</div><div class="small" style="margin-top:6px">${esc(it.row[4])}</div>`)+(it.saved?'<div class="small" style="color:var(--ok);margin-top:6px">✓ 已寫入 Google 試算表</div>':`<div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="addDrop" data-k="${i}">移除</button></div>`):`<b>${esc(it.q)}</b> <span class="muted">補齊中…</span>`}</div>`).join('')}
  ${a.items.some(it=>it.row&&!it.saved)?`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="addSave" ${!canW||a.busy?'disabled':''}>寫入 Google 試算表（${a.items.filter(it=>it.row&&!it.saved).length} 筆）</button></div>`:''}`;
 }
@@ -949,6 +951,23 @@ async function addGo(){
   }catch(e){it.err=e&&e.code==='not_granted'?'你尚未允許此 App 使用 Claude':e&&e.code==='rate_limited'?'太頻繁了，請稍候再試':'補齊失敗，請再試一次'}
   renderOv();
  }
+ a.busy=false;renderOv();
+}
+async function addPlain(){
+ const a=S.add;a.text=$('addText').value;
+ const qs=[...new Set(a.text.split(/\n+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean))].slice(0,15);
+ if(!qs.length){toast('請先輸入要新增的單字');return}
+ const res=[],go=[];
+ for(const q of qs){if(!/^[A-Za-z][A-Za-z\s'\-.]*$/.test(q))res.push({w:q,err:'請輸入英文單字或片語'});else if(WM.has(k(q)))res.push({w:q,err:'單字庫已經有這個字了'});else go.push(q)}
+ a.plain=res;if(!go.length){renderOv();return}
+ a.busy=true;renderOv();
+ try{
+  const j=await endpointCall('add_words',{words:go});const pl=j.payload||{};
+  const added=pl.added||go,start=+pl.startRow||0,skip=new Set((pl.skipped||[]).map(k));
+  added.forEach((w,i)=>{const row=new Array(28).fill('');row[0]=w;row[10]='學習中';row[11]=0;row[12]=isoDay(today());const nw=rowToWord(row,start?start+i:0);if(!nw)return;const key=k(nw.word);if(!WM.has(key)){W.push(nw);WM.set(key,nw);S.deck.splice(S.idx+1,0,key)}a.plain.push({w,ok:1})});
+  go.filter(w=>skip.has(k(w))).forEach(w=>a.plain.push({w,err:'試算表已有這個字'}));
+  if(added.length){toast(`已寫入 ${added.length} 個單字到「${WS}」`);cacheNow();a.text='';const t=$('addText');if(t)t.value=''}
+ }catch(e){const m=e&&e.code==='unknown_action'||e&&e.code==='forbidden'||e&&/不支援|權限|not allowed/i.test(e.message||'')?'後台（Apps Script）還沒開放從手機新增單字':(e&&e.message)||'寫入失敗';go.forEach(w=>a.plain.push({w,err:m}))}
  a.busy=false;renderOv();
 }
 async function addSave(){
@@ -1023,8 +1042,8 @@ document.addEventListener('click',async ev=>{
   case 'gpans':{const z=S.gquiz;z.ans=+key;const [g,q]=z.items[z.i];const ok=q.opts[z.ans]===q.a;if(ok)z.score++;else z.wrong.push(g.title);rate(g.title,ok?2:0,true);render();break}
   case 'gpnext':S.gquiz.i++;S.gquiz.ans=null;render();break;
   case 'gqa':{S.gqa=S.gqa||{};S.gqa[key+'#'+el.dataset.i]=+el.dataset.j;if(S.stack.length)renderOv();else render();break}
-  case 'addType':S.add.type=key;S.add.items=[];S.add.text=($('addText')||{}).value||'';renderOv();break;
-  case 'addGo':addGo();break;case 'addSave':addSave();break;
+  case 'addType':S.add.type=key;S.add.items=[];S.add.plain=[];S.add.text=($('addText')||{}).value||'';renderOv();break;
+  case 'addGo':addGo();break;case 'addSave':addSave();break;case 'addPlain':addPlain();break;
   case 'addDrop':S.add.items.splice(+key,1);renderOv();break;
   case 'addPre':{S.add={type:'w',text:key,items:[],busy:false};if(S.stack.length&&S.stack[S.stack.length-1].t==='add')renderOv();else openOv({t:'add'});break}
   case 'enrichOne':{const w=WM.get(key);if(!w)break;el.disabled=true;el.textContent='補齊中…';try{await enrichWord(w);toast('已補齊並寫回試算表');cacheNow()}catch(e){toast(e&&e.code?connErr(e):'補齊失敗：'+((e&&e.message)||''),4000)}if(S.stack.length)renderOv();render();break}
