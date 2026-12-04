@@ -1043,7 +1043,7 @@ function liveQuery(el){const a=el.dataset.act;
 document.addEventListener('compositionend',ev=>{if(ev.target.dataset&&ev.target.dataset.act)liveQuery(ev.target)});
 document.addEventListener('keydown',ev=>{const el=ev.target;if(ev.key==='Enter'&&!ev.isComposing&&el.dataset&&el.dataset.act==='sq'){S.search=el.value;histAdd(el.value);clearTimeout(inT);updSearch();el.blur()}},true);
 document.addEventListener('input',ev=>{const el=ev.target;const a=el.dataset.act;
- if((a==='lq'||a==='gq'||a==='sq')&&!ev.isComposing)liveQuery(el);
+ if(a==='lq'||a==='gq'||a==='sq')liveQuery(el);
  if(el.id==='addText'&&S.add)S.add.text=el.value;});
 function rGo(d){const n=dueList().length;if(!n)return;S.ri=((S.ri|0)+d+n)%n;S.revKey=null;S.flip=false;S.anim=d>0?'L':'R';render()}
 function go(d){if(!S.deck.length)return;S.idx=(S.idx+d+S.deck.length)%S.deck.length;S.flip=false;S.anim=d>0?'L':'R';render()}
