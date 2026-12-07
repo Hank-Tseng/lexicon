@@ -197,6 +197,13 @@ button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:n
  .rt.stk td::before{content:attr(data-l);display:block;font-size:11.5px;font-weight:700;color:var(--acc);letter-spacing:.03em;margin-bottom:2px}
 }
 .formula .fl{margin:0;padding:0;list-style:none}.formula .fl li{padding:5px 0;border-top:1px dashed color-mix(in srgb,var(--acc) 25%,transparent)}.formula .fl li:first-child{border-top:0;padding-top:0}.formula .fl li:last-child{padding-bottom:0}
+.cmpbox{border:1px solid color-mix(in srgb,var(--acc) 28%,var(--line));border-radius:18px;background:linear-gradient(180deg,var(--accS),var(--card) 70px);padding:14px 14px 4px;margin-top:2px}
+.cmpbox .cmpt{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;margin:0 0 12px;font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.3;color:var(--ink)}
+.cmpbox .cmpt .vs{font-family:inherit;font-size:12px;font-weight:700;color:var(--acc);background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-radius:999px;padding:1px 8px;letter-spacing:.04em}
+.cmpbox .cmpt button{all:unset;cursor:pointer;border-bottom:1px dotted var(--acc)}
+.cmpbox .rich{font-size:15px}
+.cmpbox .rich .rh:first-child{margin-top:4px}
+.cmpbox .rtw{background:var(--card)}
 .exg{display:inline-block;margin:14px 0 4px;padding:3px 10px;border-radius:999px;background:var(--accS);color:var(--acc);font-size:12.5px;font-weight:700}
 .exg:first-child{margin-top:0}
 .exg+.ex{border-top:0;padding-top:4px}
@@ -394,7 +401,7 @@ function rowToWord(v,row){
  return {row,word:w,topic:TOPICS.includes(g(1))?g(1):(g(1)||'生活日常'),ipa:g(2),pos:g(3),rawMean:g(4),mean:mm.short,meanFull:mm.full,pending:mm.pending,
   memType:g(5),cue:g(6),story:g(7),ex:ex.slice(0,3).map((e,i)=>({e,z:exz[i]||''})),quote:g(13),quoteZh:g(14),src:g(15),srcUrl:safeUrl(g(16)),
   roots:g(17),related:g(18),confusable:g(19),senses:parseSenses(g(20).replace(/【變化形】.*$/m,'')),forms:(g(20).match(/【變化形】(.*)$/m)||[])[1]||'',
-  aiMean,exSrc:g(24),more:g(25).split(/\n+/).map(l=>{const p=l.split(/\s*‖\s*/);return {e:(p[0]||'').trim(),z:(p[1]||'').trim()}}).filter(x=>x.e).slice(0,8),status:g(26),raw:v};
+  aiMean,exSrc:g(24),more:g(25).split(/\n+/).map(l=>{const p=l.split(/\s*‖\s*/);return {e:(p[0]||'').trim(),z:(p[1]||'').trim()}}).filter(x=>x.e).slice(0,8),status:g(26),cmp:g(28),raw:v};
 }
 function rowToGram(v,row){
  const g=i=>String(v[i]??'').trim();
@@ -541,6 +548,9 @@ async function syncAll(force){
    setProg(Math.min(.98,(rows.length+1)/Math.max(rows.length+n,10500)));
    if(v.length<n)break;start=end+1;
   }
+  try{setStatus('讀取易混淆比較…',true);const last=rows.length?rows[rows.length-1][0]:1;
+   if(last>=2){const cv=await sheetGet(`${WS}!AC2:AC${last}`);const by=new Map(rows.map(r=>[r[0],r]));
+    cv.forEach((c,i)=>{const r=by.get(i+2),t=c&&c[0];if(r&&t){while(r.length<29)r.push('');r[29]=t}})}}catch(e){}
   indexWords(rows);await IDB.set('words',{t:Date.now(),rows});
   setProg(null);setStatus(`已同步 ${W.length.toLocaleString()} 字・${G.length} 個文法・${new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}`,true);
   if(!P.imported&&CUR==='hank')await loadCloudProgress();
@@ -618,12 +628,23 @@ function chipsFromList(str,cls){
 }
 
 function srcHTML(s){return String(s).split(/\s*；\s*/).map(part=>{const m=part.split(/\s*\|\s*/);const u=safeUrl(m[1]);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(m[0])} ↗</a>`:esc(m[0])}).join('；')}
+/* 易混淆比較（試算表 AC 欄）：第一行「## A vs B」當標題，其餘沿用文法的輕量排版 */
+function cmpHTML(w){
+ let L=String(w.cmp).split(/\n/),title='';
+ const f=L.findIndex(l=>l.trim());
+ if(f>=0&&/^#{1,3}\s+/.test(L[f].trim())){title=L[f].trim().replace(/^#{1,3}\s+/,'');L=L.slice(f+1)}
+ const tw=title?title.split(/\s+(?:vs\.?|VS\.?|v\.s\.|與|和)\s+/):[];
+ const lk=t=>{const x=WM.get(k(t));return x&&k(t)!==k(w.word)?`<button data-act="word" data-k="${esc(k(x.word))}">${esc(t)}</button>`:esc(t)};
+ const head=title?(tw.length>1?tw.map(lk).join('<span class="vs">VS</span>'):esc(title)):'';
+ return `<div class="sec"><h3>易混淆比較</h3><div class="cmpbox">${head?`<div class="cmpt">${head}</div>`:''}<div class="rich">${richText(L.join('\n'))}</div></div></div>`;
+}
 function wordBack(w){
  const key=k(w.word);const gs=gramFor(w);
  return `
  ${w.pending?`<div class="note warn">這個字的中文還沒補齊。${sample&&mcp?`<button class="btn pri" data-act="enrichOne" data-k="${esc(key)}" style="margin-left:6px">AI 補齊此字</button>`:''}</div>`:''}
  <div class="sec"><h3>中文意思</h3><div class="mean">${esc(w.meanFull||w.mean||'—')}</div>${w.aiMean?'<div class="small muted" style="margin-top:4px">AI 暫定釋義・權威辭典引擎補齊後會自動取代</div>':''}${w.forms?`<div class="small muted" style="margin-top:4px">${esc(w.forms)}</div>`:''}</div>
  ${(w.cue||w.story)?`<div class="sec"><h3>記憶法${w.memType?'・'+esc(w.memType):''}</h3>${w.cue?`<div><b>${esc(w.cue)}</b></div>`:''}<div class="small">${esc(w.story)}</div></div>`:''}
+ ${w.cmp?cmpHTML(w):''}
  ${w.roots?`<div class="sec"><h3>字根字首・詞源</h3><div class="small">${esc(w.roots)}</div></div>`:''}
  ${w.ex.length?`<div class="sec"><h3>例句</h3>${w.ex.map(x=>`<div class="ex"><div class="e">${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}${w.exSrc?`<div class="small muted" style="margin-top:6px">出處：${srcHTML(w.exSrc)}</div>`:'<div class="small muted" style="margin-top:6px">出處未標註</div>'}</div>`:''}
  ${w.more.length?`<div class="sec"><h3>更多權威例句</h3>${w.more.map(x=>`<div class="ex"><div class="e">${linkify(x.e)}</div>${x.z?`<div class="z">${esc(x.z)}</div>`:''}</div>`).join('')}</div>`:''}
