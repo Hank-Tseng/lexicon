@@ -197,6 +197,14 @@ button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:n
  .rt.stk td::before{content:attr(data-l);display:block;font-size:11.5px;font-weight:700;color:var(--acc);letter-spacing:.03em;margin-bottom:2px}
 }
 .formula .fl{margin:0;padding:0;list-style:none}.formula .fl li{padding:5px 0;border-top:1px dashed color-mix(in srgb,var(--acc) 25%,transparent)}.formula .fl li:first-child{border-top:0;padding-top:0}.formula .fl li:last-child{padding-bottom:0}
+.memo{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:14px 16px 6px}
+.memo-type{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--acc);background:var(--accS);border-radius:999px;padding:3px 10px;margin-bottom:10px}
+.memo-cue{font-size:16.5px;font-weight:700;line-height:1.55;color:var(--ink);padding:10px 12px;border-left:3px solid var(--acc);background:var(--accS);border-radius:0 12px 12px 0;margin-bottom:12px}
+.memo-cue b{color:var(--acc)}
+.memo-body{font-size:14.5px;line-height:1.7;color:var(--ink)}
+.memo-body .rp{margin:0 0 8px}
+.memo-body .rh{margin:12px 0 6px;font-size:13px}
+.cmpbox+.cmpbox{margin-top:14px}
 .cmpbox{border:1px solid color-mix(in srgb,var(--acc) 28%,var(--line));border-radius:18px;background:linear-gradient(180deg,var(--accS),var(--card) 70px);padding:14px 14px 4px;margin-top:2px}
 .cmpbox .cmpt{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;margin:0 0 12px;font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.3;color:var(--ink)}
 .cmpbox .cmpt .vs{font-family:inherit;font-size:12px;font-weight:700;color:var(--acc);background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-radius:999px;padding:1px 8px;letter-spacing:.04em}
@@ -628,22 +636,35 @@ function chipsFromList(str,cls){
 }
 
 function srcHTML(s){return String(s).split(/\s*；\s*/).map(part=>{const m=part.split(/\s*\|\s*/);const u=safeUrl(m[1]);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(m[0])} ↗</a>`:esc(m[0])}).join('；')}
-/* 易混淆比較（試算表 AC 欄）：第一行「## A vs B」當標題，其餘沿用文法的輕量排版 */
+/* 易混淆比較（試算表 AC 欄）：每組以「## A vs B」開頭，同一格可放多組；其餘沿用文法的輕量排版 */
+const CMP_TITLE=/^#{1,3}\s+\S.*?\s(?:vs\.?|VS\.?|v\.s\.)\s+\S/;
+function cmpBlocks(src){
+ const L=String(src||'').split(/\n/),blocks=[];let cur=null;
+ for(const l of L){if(CMP_TITLE.test(l.trim())){cur={title:l.trim().replace(/^#{1,3}\s+/,''),lines:[]};blocks.push(cur)}else{if(!cur){cur={title:'',lines:[]};blocks.push(cur)}cur.lines.push(l)}}
+ return blocks.filter(b=>b.title||b.lines.some(x=>x.trim()));
+}
 function cmpHTML(w){
- let L=String(w.cmp).split(/\n/),title='';
- const f=L.findIndex(l=>l.trim());
- if(f>=0&&/^#{1,3}\s+/.test(L[f].trim())){title=L[f].trim().replace(/^#{1,3}\s+/,'');L=L.slice(f+1)}
- const tw=title?title.split(/\s+(?:vs\.?|VS\.?|v\.s\.|與|和)\s+/):[];
  const lk=t=>{const x=WM.get(k(t));return x&&k(t)!==k(w.word)?`<button data-act="word" data-k="${esc(k(x.word))}">${esc(t)}</button>`:esc(t)};
- const head=title?(tw.length>1?tw.map(lk).join('<span class="vs">VS</span>'):esc(title)):'';
- return `<div class="sec"><h3>易混淆比較</h3><div class="cmpbox">${head?`<div class="cmpt">${head}</div>`:''}<div class="rich">${richText(L.join('\n'))}</div></div></div>`;
+ const bs=cmpBlocks(w.cmp);
+ const box=b=>{const tw=b.title?b.title.split(/\s+(?:vs\.?|VS\.?|v\.s\.|與|和)\s+/):[];
+  const head=b.title?(tw.length>1?tw.map(lk).join('<span class="vs">VS</span>'):esc(b.title)):'';
+  return `<div class="cmpbox">${head?`<div class="cmpt">${head}</div>`:''}<div class="rich">${richText(b.lines.join('\n'))}</div></div>`};
+ return `<div class="sec"><h3>易混淆比較${bs.length>1?`・${bs.length} 組`:''}</h3>${bs.map(box).join('')}</div>`;
+}
+/* 記憶法：上方提示框（G 欄）＋下方分行說明（H 欄，支援換行、・／- 條列、【小標】） */
+function memoHTML(w){
+ const body=String(w.story||'').replace(/\r/g,'').split(/\n/).map(l=>{const t=l.trim();
+  if(/^【[^】]{1,30}】$/.test(t))return '### '+t.slice(1,-1);
+  if(/^【[^】]{1,30}】/.test(t))return '### '+t.slice(1,t.indexOf('】'))+'\n'+t.slice(t.indexOf('】')+1).trim();
+  return t.replace(/^[・•·]\s*/,'- ')}).join('\n');
+ return `<div class="sec"><h3>記憶法</h3><div class="memo">${w.memType?`<span class="memo-type">${esc(w.memType)}</span>`:''}${w.cue?`<div class="memo-cue">${inl(w.cue)}</div>`:''}${body.trim()?`<div class="memo-body rich">${richText(body)}</div>`:''}</div></div>`;
 }
 function wordBack(w){
  const key=k(w.word);const gs=gramFor(w);
  return `
  ${w.pending?`<div class="note warn">這個字的中文還沒補齊。${sample&&mcp?`<button class="btn pri" data-act="enrichOne" data-k="${esc(key)}" style="margin-left:6px">AI 補齊此字</button>`:''}</div>`:''}
  <div class="sec"><h3>中文意思</h3><div class="mean">${esc(w.meanFull||w.mean||'—')}</div>${w.aiMean?'<div class="small muted" style="margin-top:4px">AI 暫定釋義・權威辭典引擎補齊後會自動取代</div>':''}${w.forms?`<div class="small muted" style="margin-top:4px">${esc(w.forms)}</div>`:''}</div>
- ${(w.cue||w.story)?`<div class="sec"><h3>記憶法${w.memType?'・'+esc(w.memType):''}</h3>${w.cue?`<div><b>${esc(w.cue)}</b></div>`:''}<div class="small">${esc(w.story)}</div></div>`:''}
+ ${(w.cue||w.story)?memoHTML(w):''}
  ${w.cmp?cmpHTML(w):''}
  ${w.roots?`<div class="sec"><h3>字根字首・詞源</h3><div class="small">${esc(w.roots)}</div></div>`:''}
  ${w.ex.length?`<div class="sec"><h3>例句</h3>${w.ex.map(x=>`<div class="ex"><div class="e">${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}${w.exSrc?`<div class="small muted" style="margin-top:6px">出處：${srcHTML(w.exSrc)}</div>`:'<div class="small muted" style="margin-top:6px">出處未標註</div>'}</div>`:''}
