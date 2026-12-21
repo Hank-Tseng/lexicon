@@ -168,6 +168,38 @@ button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:n
 .dict{display:flex;gap:8px;flex-wrap:wrap}
 .dict a{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 13px;text-decoration:none;color:var(--ink);font-size:14px;min-height:40px;display:inline-flex;align-items:center;box-shadow:var(--shadow)}
 .formula{background:var(--accS);color:var(--ink);border-radius:16px;padding:14px 16px;font-family:Newsreader,Georgia,serif;font-size:18.5px;line-height:1.45;border:1px solid color-mix(in srgb,var(--acc) 18%,transparent)}
+/* ---- 釋義分項（2026-12-21） ---- */
+.mlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.mlist li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:5px 0;border-top:1px solid var(--line)}
+.mlist li:first-child{border-top:0;padding-top:2px}
+.mlist .mn{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font:600 12.5px/1 Newsreader,Georgia,serif;color:var(--acc);background:var(--accS);margin-top:3px}
+.mlist .mt{font-size:16.5px;line-height:1.55;font-weight:500}
+.mlist:first-of-type li:first-child .mt{font-size:19.5px;font-weight:600}
+.mq{color:var(--mute);font-weight:400;font-size:.88em}
+.mtag{display:inline-block;font-size:11.5px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:2px;line-height:1.6}
+.mpos{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font:italic 600 13.5px Newsreader,Georgia,serif;color:var(--acc)}
+.mpos:first-child{margin-top:0}
+.mpos::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--acc) 25%,transparent)}
+.forms{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.forms span{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:10px;padding:3px 10px;font:15px Newsreader,Georgia,serif;background:var(--card)}
+.forms i{font:normal 11.5px "Noto Sans TC",sans-serif;color:var(--mute)}
+.sense2{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.sense2:first-of-type{border-top:0;padding-top:2px}
+.sense2 .mn{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font:600 12.5px/1 Newsreader,Georgia,serif;color:var(--acc);background:var(--accS);margin-top:2px}
+.sense2 .sz{font-size:16px;font-weight:600;line-height:1.5}
+.sense2 .ptag{display:inline-block;font:italic 500 13px Newsreader,serif;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:6px;padding:0 6px;margin-right:7px;vertical-align:1px}
+.sense2 .def{font-family:Newsreader,Georgia,serif;color:var(--mute);font-size:15.5px;line-height:1.45;margin-top:2px}
+.sense2 .sx{margin-top:7px;padding:6px 10px;border-left:2px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0}
+.sense2 .sx .e{font-family:Newsreader,Georgia,serif;font-style:italic;font-size:16px;line-height:1.45}
+.sense2 .sx .z{color:var(--mute);font-size:13.5px;margin-top:1px}
+.roots{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.roots .rk{display:inline-flex;flex-direction:column;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 10px;line-height:1.3}
+.roots .rk b{font:600 15.5px Newsreader,Georgia,serif;color:var(--acc)}
+.roots .rk small{font-size:12px;color:var(--mute)}
+.roots .plus{color:var(--faint);font-weight:700}
+.roots .rr{flex-basis:100%;font-size:14.5px;margin-top:4px}
+.rlines{margin:0;padding-left:18px;font-size:14.5px}.rlines li{margin:2px 0}
+.exn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;font:600 11.5px/1 Newsreader,serif;color:var(--acc);background:var(--accS);margin-right:6px;vertical-align:3px}
 .rich{font-size:15.5px;line-height:1.65}
 .rich .rp{margin:0 0 10px}
 .rich .rh{font-size:14px;font-weight:700;color:var(--ink);margin:18px 0 8px;padding-left:10px;border-left:3px solid var(--acc)}
@@ -651,8 +683,55 @@ function cmpHTML(w){
   return `<div class="cmpbox">${head?`<div class="cmpt">${head}</div>`:''}<div class="rich">${richText(b.lines.join('\n'))}</div></div>`};
  return `<div class="sec"><h3>易混淆比較${bs.length>1?`・${bs.length} 組`:''}</h3>${bs.map(box).join('')}</div>`;
 }
+/* 釋義分項：依「；」拆成編號清單，（動）（名）等詞性標記分組，括號說明淡化 */
+const POSZH={'動':'v.','名':'n.','形':'adj.','副':'adv.','介':'prep.','連':'conj.','感':'interj.','代':'pron.','及物動詞':'vt.','不及物動詞':'vi.'};
+function splitTop(s,re){const out=[];let d=0,cur='';for(const ch of String(s||'')){if('（(「['.includes(ch))d++;else if('）)」]'.includes(ch))d=Math.max(0,d-1);if(!d&&re.test(ch)){if(cur.trim())out.push(cur.trim());cur=''}else cur+=ch}if(cur.trim())out.push(cur.trim());return out}
+function meanItems(s){
+ let pos='';const seen=new Set();
+ return splitTop(String(s||'').replace(/\r/g,''),/[；;\n]/).map(t=>{
+  const m=t.match(/^[（(]\s*(動|名|形|副|介|連|感|代|及物動詞|不及物動詞)\s*[）)]\s*/);if(m){pos=POSZH[m[1]];t=t.slice(m[0].length)}
+  const tags=[];let mm;while((mm=t.match(/^[（(]([^（）()]{1,8})[）)]\s*/))&&t.length>mm[0].length){tags.push(mm[1]);t=t.slice(mm[0].length)}
+  return {pos,tags,text:t.trim()}}).filter(x=>{const key=x.pos+x.text;if(!x.text||seen.has(key))return false;seen.add(key);return true});
+}
+const mfmt=t=>esc(t).replace(/([（(][^（）()]{1,40}[）)])/g,'<span class="mq">$1</span>');
+function meanHTML(w){
+ const its=meanItems(w.meanFull||w.mean);
+ if(!its.length)return '<div class="mean">—</div>';
+ if(its.length===1&&!its[0].pos)return `<div class="mean">${its[0].tags.map(t=>`<span class="mtag">${esc(t)}</span>`).join('')}${mfmt(its[0].text)}</div>`;
+ const grouped=its.some(x=>x.pos);let last=null,n=0,h='';
+ for(const it of its){if(grouped&&it.pos!==last){h+=`${h?'</ol>':''}<div class="mpos">${esc(it.pos||'其他')}</div><ol class="mlist">`;last=it.pos}else if(!h)h='<ol class="mlist">';
+  h+=`<li><span class="mn">${++n}</span><span class="mt">${it.tags.map(t=>`<span class="mtag">${esc(t)}</span>`).join('')}${mfmt(it.text)}</span></li>`}
+ return h+'</ol>';
+}
+function formsHTML(f){
+ const ps=[...String(f||'').matchAll(/([^\s：:]{2,8})[：:]\s*([^\s：:]+(?:\s*[\/／,]\s*[^\s：:]+)*)/g)];
+ if(!ps.length)return f?`<div class="small muted" style="margin-top:6px">${esc(f)}</div>`:'';
+ return `<div class="forms">${ps.map(p=>`<span><i>${esc(p[1])}</i>${esc(p[2])}</span>`).join('')}</div>`;
+}
+function sensesHTML(w){
+ return `<div class="sec"><h3>一詞多義・${w.senses.length} 義</h3>${w.senses.map((s,i)=>{const p=(s.ex||'').split(/\s*‖\s*/);
+  return `<div class="sense2"><span class="mn">${i+1}</span><div><div class="sz">${s.pos?`<span class="ptag">${esc(s.pos)}</span>`:''}${s.zh?mfmt(s.zh):''}</div>${s.en?`<div class="def">${esc(s.en)}</div>`:''}${s.ex?`<div class="sx"><div class="e">${linkify(p[0])}</div>${p[1]?`<div class="z">${esc(p[1])}</div>`:''}</div>`:''}</div></div>`}).join('')}</div>`;
+}
+function rootsHTML(r){
+ r=String(r||'').trim();if(!r)return '';
+ const [main,...rest]=r.split(/\s*(?:→|=>)\s*/);
+ const parts=main.split(/\s+\+\s+/);
+ if(parts.length>1&&parts.length<=6){
+  const chip=p=>{const m=p.match(/^([^\s(（]+(?:\s*\/\s*[^\s(（]+)*)\s*[(（]([^)）]*)[)）]\s*(.*)$/);
+   return m?`<span class="rk"><b>${esc(m[1])}</b><small>${esc(m[2])}${m[3]?' '+esc(m[3]):''}</small></span>`:`<span class="rk"><b>${esc(p)}</b></span>`};
+  return `<div class="roots">${parts.map(chip).join('<span class="plus">+</span>')}${rest.length?`<div class="rr">→ ${esc(rest.join(' → '))}</div>`:''}</div>`;
+ }
+ const ls=splitTop(r,/[；;\n]/);
+ return ls.length>1?`<ul class="rlines">${ls.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:`<div class="small">${esc(r)}</div>`;
+}
+/* 記憶法樣板句（無實質內容）不顯示 */
+const MEMO_FILLER=/^此字發音無自然中文諧音/;
+const CUE_FILLER=/^\S{2,6}高頻語境$/;
 /* 記憶法：上方提示框（G 欄）＋下方分行說明（H 欄，支援換行、・／- 條列、【小標】） */
 function memoHTML(w){
+ const cue=CUE_FILLER.test(String(w.cue||'').trim())?'':w.cue,story=MEMO_FILLER.test(String(w.story||'').trim())?'':w.story;
+ if(!String(cue||'').trim()&&!String(story||'').trim())return '';
+ w={...w,cue,story};
  const body=String(w.story||'').replace(/\r/g,'').split(/\n/).map(l=>{const t=l.trim();
   if(/^【[^】]{1,30}】$/.test(t))return '### '+t.slice(1,-1);
   if(/^【[^】]{1,30}】/.test(t))return '### '+t.slice(1,t.indexOf('】'))+'\n'+t.slice(t.indexOf('】')+1).trim();
@@ -663,14 +742,14 @@ function wordBack(w){
  const key=k(w.word);const gs=gramFor(w);
  return `
  ${w.pending?`<div class="note warn">這個字的中文還沒補齊。${sample&&mcp?`<button class="btn pri" data-act="enrichOne" data-k="${esc(key)}" style="margin-left:6px">AI 補齊此字</button>`:''}</div>`:''}
- <div class="sec"><h3>中文意思</h3><div class="mean">${esc(w.meanFull||w.mean||'—')}</div>${w.aiMean?'<div class="small muted" style="margin-top:4px">AI 暫定釋義・權威辭典引擎補齊後會自動取代</div>':''}${w.forms?`<div class="small muted" style="margin-top:4px">${esc(w.forms)}</div>`:''}</div>
+ <div class="sec"><h3>中文意思</h3>${meanHTML(w)}${w.aiMean?'<div class="small muted" style="margin-top:4px">AI 暫定釋義・權威辭典引擎補齊後會自動取代</div>':''}${formsHTML(w.forms)}</div>
  ${(w.cue||w.story)?memoHTML(w):''}
  ${w.cmp?cmpHTML(w):''}
- ${w.roots?`<div class="sec"><h3>字根字首・詞源</h3><div class="small">${esc(w.roots)}</div></div>`:''}
- ${w.ex.length?`<div class="sec"><h3>例句</h3>${w.ex.map(x=>`<div class="ex"><div class="e">${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}${w.exSrc?`<div class="small muted" style="margin-top:6px">出處：${srcHTML(w.exSrc)}</div>`:'<div class="small muted" style="margin-top:6px">出處未標註</div>'}</div>`:''}
- ${w.more.length?`<div class="sec"><h3>更多權威例句</h3>${w.more.map(x=>`<div class="ex"><div class="e">${linkify(x.e)}</div>${x.z?`<div class="z">${esc(x.z)}</div>`:''}</div>`).join('')}</div>`:''}
+ ${w.roots?`<div class="sec"><h3>字根字首・詞源</h3>${rootsHTML(w.roots)}</div>`:''}
+ ${w.ex.length?`<div class="sec"><h3>例句</h3>${w.ex.map((x,i)=>`<div class="ex"><div class="e">${w.ex.length>1?`<span class="exn">${i+1}</span>`:''}${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}${w.exSrc?`<div class="small muted" style="margin-top:6px">出處：${srcHTML(w.exSrc)}</div>`:'<div class="small muted" style="margin-top:6px">出處未標註</div>'}</div>`:''}
+ ${w.more.length?`<div class="sec"><h3>更多權威例句</h3>${w.more.map((x,i)=>`<div class="ex"><div class="e"><span class="exn">${i+1}</span>${linkify(x.e)}</div>${x.z?`<div class="z">${esc(x.z)}</div>`:''}</div>`).join('')}</div>`:''}
  ${gs.length?`<div class="sec"><h3>句中文法</h3><div class="chips">${gs.map(g=>`<button class="chip gl" data-act="gram" data-k="${esc(g.title)}">${esc(g.title)}</button>`).join('')}</div></div>`:''}
- ${w.senses.length?`<div class="sec"><h3>一詞多義</h3>${w.senses.map(s=>`<div class="sense">${s.pos?`<b>${esc(s.pos)}</b>`:''}${esc(s.zh)}${s.en?`<div class="def">${esc(s.en)}</div>`:''}${s.ex?`<div class="sx">${linkify(s.ex)}</div>`:''}</div>`).join('')}</div>`:''}
+ ${w.senses.length?sensesHTML(w):''}
  ${w.quote?`<div class="sec"><h3>真實例句</h3><div class="quote"><div class="e">${esc(w.quote)}</div><div class="muted small">${esc(w.quoteZh)}</div><div class="small">${w.srcUrl?`<a href="${esc(w.srcUrl)}" target="_blank" rel="noopener">${esc(w.src||'原文出處')} ↗</a>`:esc(w.src)}</div></div></div>`:''}
  ${w.related?`<div class="sec"><h3>延伸字・同義</h3>${chipsFromList(w.related)}</div>`:''}
  ${w.confusable?`<div class="sec"><h3>易混淆字</h3>${chipsFromList(w.confusable)}</div>`:''}
