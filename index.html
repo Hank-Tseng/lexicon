@@ -197,7 +197,21 @@ button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:n
 .roots .rk b{font:600 15.5px Newsreader,Georgia,serif;color:var(--acc)}
 .roots .rk small{font-size:12px;color:var(--mute)}
 .roots .plus{color:var(--faint);font-weight:700}
+.roots .rl0{flex-basis:100%;font-size:13px;color:var(--mute)}
 .roots .rr{flex-basis:100%;font-size:14.5px;margin-top:4px}
+.mdef{display:block;font:400 15px/1.45 Newsreader,Georgia,serif;color:var(--mute);margin-top:1px}
+.mlist:first-of-type li:first-child .mdef{font-size:15.5px;font-weight:400}
+.engdef{margin-top:10px;font:15.5px/1.5 Newsreader,Georgia,serif;color:var(--mute)}
+.engdef span{font:600 11px "Noto Sans TC",sans-serif;color:var(--acc);background:var(--accS);border-radius:6px;padding:1px 6px;margin-right:7px;vertical-align:2px}
+.exmeta{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:12.5px;color:var(--mute)}
+.sref{font-size:11.5px;font-weight:600;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:6px;padding:0 6px}
+details.more{border-top:1px solid var(--line)}
+details.more summary{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padding:10px 0;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"＋ "}details.more[open] summary::before{content:"－ "}
+details.more .ex:first-of-type{border-top:0;padding-top:0}
+.memo-roots{margin:2px 0 12px}
+.sublab{font-size:12.5px;color:var(--mute);margin:12px 0 6px}
 .rlines{margin:0;padding-left:18px;font-size:14.5px}.rlines li{margin:2px 0}
 .exn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;font:600 11.5px/1 Newsreader,serif;color:var(--acc);background:var(--accS);margin-right:6px;vertical-align:3px}
 .rich{font-size:15.5px;line-height:1.65}
@@ -714,12 +728,17 @@ function sensesHTML(w){
 }
 function rootsHTML(r){
  r=String(r||'').trim();if(!r)return '';
- const [main,...rest]=r.split(/\s*(?:→|=>)\s*/);
- const parts=main.split(/\s+\+\s+/);
- if(parts.length>1&&parts.length<=6){
+ let [main,...rest]=r.split(/\s*(?:→|=>)\s*/);let lead='';
+ /* 「古英語 andswaru：and-(相對) + swaru(發誓)，原指…」→ 前綴與後段說明拆開，中間才做字塊 */
+ const mc=main.match(/^([^：:]{1,40})[：:]\s*(.+)$/);if(mc&&/\+/.test(mc[2])){lead=mc[1].trim();main=mc[2]}
+ const mt=main.match(/^(.+?\))\s*[，,；;]\s*(.+)$/);if(mt&&/\+/.test(mt[1])){main=mt[1];rest.unshift(mt[2])}
+ const parts=main.split(/\s*\+\s*/);
+ const one=parts.length===1&&/^[A-Za-z\-]+\s*[(（][^)）]{1,12}[)）]$/.test(main.trim());
+ const CHIP=/^[A-Za-z\-\/ ]{1,24}\s*[(（][^()（）]{1,16}[)）]\s*\S{0,12}$/;
+ if((parts.length>1&&parts.length<=6&&parts.every(p=>CHIP.test(p.trim())))||one){
   const chip=p=>{const m=p.match(/^([^\s(（]+(?:\s*\/\s*[^\s(（]+)*)\s*[(（]([^)）]*)[)）]\s*(.*)$/);
    return m?`<span class="rk"><b>${esc(m[1])}</b><small>${esc(m[2])}${m[3]?' '+esc(m[3]):''}</small></span>`:`<span class="rk"><b>${esc(p)}</b></span>`};
-  return `<div class="roots">${parts.map(chip).join('<span class="plus">+</span>')}${rest.length?`<div class="rr">→ ${esc(rest.join(' → '))}</div>`:''}</div>`;
+  return `<div class="roots">${lead?`<div class="rl0">${esc(lead)}</div>`:''}${parts.map(chip).join('<span class="plus">+</span>')}${rest.length?`<div class="rr">→ ${esc(rest.join(' → '))}</div>`:''}</div>`;
  }
  const ls=splitTop(r,/[；;\n]/);
  return ls.length>1?`<ul class="rlines">${ls.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:`<div class="small">${esc(r)}</div>`;
@@ -738,21 +757,105 @@ function memoHTML(w){
   return t.replace(/^[・•·]\s*/,'- ')}).join('\n');
  return `<div class="sec"><h3>記憶法</h3><div class="memo">${w.memType?`<span class="memo-type">${esc(w.memType)}</span>`:''}${w.cue?`<div class="memo-cue">${inl(w.cue)}</div>`:''}${body.trim()?`<div class="memo-body rich">${richText(body)}</div>`:''}</div></div>`;
 }
+/* ========= 字卡背面整合（2026-12-21）：同一內容只出現一次 =========
+ 中文意思＝E 釋義＋U 一詞多義合併；例句＝I＋U＋Z＋N 去重後集中一處；記憶法＝G/H＋R 字根合併；
+ 相關字＝S 延伸＋H【同義詞】；易混淆＝AC 比較＋T（已在比較卡出現的字不再重複成小標籤） */
+const nzE=s=>String(s||'').toLowerCase().replace(/[‘’]/g,"'").replace(/[^a-z0-9']+/g,' ').trim();
+const cjk=s=>String(s||'').replace(/[（(][^（）()]*[）)]/g,'').replace(/[^\u3400-\u9fff]/g,'');
+function zhSim(a,b){a=cjk(a);b=cjk(b);if(!a||!b)return 0;if(a===b)return 1;if(a.includes(b)||b.includes(a))return .9;
+ const bg=t=>{const o=new Set();for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));if(t.length===1)o.add(t);return o};
+ const A=bg(a),B=bg(b);let n=0;for(const x of A)if(B.has(x))n++;return n/Math.min(A.size,B.size)}
+const POSN=p=>{p=String(p||'').trim().toLowerCase();return /^v[ti]?\.?$/.test(p)?'v.':p?p.replace(/\.?$/,'.'):''};
+function exParts(raw){/* 「英 ‖ 中 ◆ 英 ‖ 中」或「英 中」 */
+ return String(raw||'').split(/\s*◆\s*/).map(x=>{let [e,z]=x.split(/\s*‖\s*/);e=(e||'').trim();z=(z||'').trim();
+  if(!z){const m=e.match(/^(.*?[A-Za-z0-9.,!?'")\]])\s+([\u3400-\u9fff（「].*)$/);if(m){e=m[1].trim();z=m[2].trim()}}return {e,z}}).filter(x=>x.e)}
+function splitH(h){/* H 欄拆出：英英定義、同義詞、真正的記憶說明 */
+ let s=String(h||'').replace(/\r/g,'').trim(),def='',syn='';
+ const md=s.match(/【英英核心定義】([\s\S]*?)(?=【|$)/);if(md){def=md[1].trim();s=s.replace(md[0],'')}
+ const ms=s.match(/【同義詞】([\s\S]*?)(?=【|$)/);if(ms){syn=ms[1].trim();s=s.replace(ms[0],'')}
+ s=s.trim();if(MEMO_FILLER.test(s)||/^透過構詞拆解「[\s\S]*」，從字根字首直接推導出/.test(s))s='';
+ return {def,syn,body:s}}
+function entryOf(w){
+ if(w._ent)return w._ent;
+ const items=meanItems(w.meanFull||w.mean).map(x=>({pos:x.pos,tags:x.tags,text:x.text,defs:[],src:'E'}));
+ const senses=w.senses||[];
+ for(const s of senses){const pos=POSN(s.pos);
+  let best=-1,bs=0;items.forEach((it,i)=>{const v=Math.max(...String(s.zh||'').split(/\s*[;；]\s*/).map(z=>zhSim(z,it.text)),0);if(v>bs){bs=v;best=i}});
+  s._exs=exParts(s.ex);
+  if(best>=0&&bs>=.5){const it=items[best];if(!it.pos&&pos)it.pos=pos;if(s.en&&!it.defs.includes(s.en))it.defs.push(s.en);s._i=best}
+  else if(s.zh||s.en){items.push({pos,tags:[],text:s.zh||'',defs:s.en?[s.en]:[],src:'U'});s._i=items.length-1}}
+ const one=String(w.pos||'').split(/[\/,，]/).length===1?POSN(w.pos):'';
+ {let prev=one||(items.find(it=>it.pos)||{}).pos||'';items.forEach(it=>{if(!it.pos)it.pos=prev;else prev=it.pos})}
+ /* 依詞性分組（保留出現順序） */
+ const order=[];items.forEach(it=>{if(!order.includes(it.pos))order.push(it.pos)});
+ const sorted=order.flatMap(p=>items.filter(it=>it.pos===p));const num=new Map(sorted.map((it,i)=>[it,i+1]));
+ /* 例句：I → U → Z → N，以英文去重 */
+ const ex=[],seen=new Map();const add=(e,z,o)=>{const key=nzE(e);if(!key)return;const old=seen.get(key);
+  if(old){if(!old.z&&z)old.z=z;if(o.sense&&!old.sense)old.sense=o.sense;return}const x={e,z,...o};seen.set(key,x);ex.push(x)};
+ w.ex.forEach(x=>add(x.e,x.z,{kind:'I'}));
+ senses.forEach(s=>(s._exs||[]).forEach(x=>add(x.e,x.z,{kind:'U',sense:s._i!=null?num.get(items[s._i]):0})));
+ (w.more||[]).forEach(x=>add(x.e,x.z,{kind:'Z'}));
+ if(w.quote)add(w.quote,w.quoteZh,{kind:'N'});
+ const H=splitH(w.story);
+ const eng=sorted.some(it=>it.defs.length)?'':H.def;
+ w._ent={items:sorted,grouped:order.filter(Boolean).length>1,ex,H,eng};return w._ent;
+}
+function meanHTML2(w,E){
+ const its=E.items;if(!its.length)return '<div class="mean">—</div>';
+ let last=null,h='';
+ its.forEach((it,i)=>{if(E.grouped&&it.pos!==last){h+=`${h?'</ol>':''}<div class="mpos">${esc(it.pos||'其他')}</div><ol class="mlist">`;last=it.pos}else if(!h)h='<ol class="mlist">';
+  h+=`<li id="sn${i+1}"><span class="mn">${i+1}</span><span class="mt">${it.tags.map(t=>`<span class="mtag">${esc(t)}</span>`).join('')}${it.text?mfmt(it.text):''}${it.defs.slice(0,2).map(d=>`<span class="mdef">${esc(d)}</span>`).join('')}</span></li>`});
+ h+='</ol>';
+ if(its.length===1&&!its[0].defs.length&&!its[0].tags.length)h=`<div class="mean">${mfmt(its[0].text)}</div>`;
+ if(E.eng)h+=`<div class="engdef"><span>英英</span>${esc(E.eng.replace(/\s*;\s*/g,'; '))}</div>`;
+ return h;
+}
+function exHTML(w,E){
+ if(!E.ex.length)return '';
+ const SHOW=4;const multi=new Set(E.ex.map(x=>x.sense).filter(Boolean)).size>1;
+ const one=(x,i)=>`<div class="ex"><div class="e"><span class="exn">${i+1}</span>${linkify(x.e)} <button class="spk" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div>${x.z?`<div class="z">${esc(x.z)}</div>`:''}${(x.sense&&multi)||x.kind==='N'?`<div class="exmeta">${x.sense&&multi?`<span class="sref">義 ${x.sense}</span>`:''}${x.kind==='N'?(w.srcUrl?`<a href="${esc(w.srcUrl)}" target="_blank" rel="noopener">${esc(w.src||'新聞原文')} ↗</a>`:esc(w.src||'新聞原文')):''}</div>`:''}</div>`;
+ const a=E.ex.slice(0,SHOW).map(one).join(''),b=E.ex.slice(SHOW).map((x,i)=>one(x,i+SHOW)).join('');
+ return `<div class="sec"><h3>例句・${E.ex.length} 句</h3>${a}${b?`<details class="more"><summary>再看 ${E.ex.length-SHOW} 句</summary>${b}</details>`:''}${w.exSrc?`<div class="small muted" style="margin-top:6px">出處：${srcHTML(w.exSrc)}</div>`:''}</div>`;
+}
+function memoHTML2(w,E){
+ const cue0=String(w.cue||'').trim(),cue=CUE_FILLER.test(cue0)?'':cue0,body=E.H.body;
+ /* 字根：去掉已在相關字／易混淆出現的括號附註 */
+ let roots=String(w.roots||'').replace(/[（(](?:關聯字|易與)[^）)]*[）)]/g,'').trim();
+ const nr=s=>String(s).toLowerCase().replace(/[^a-z\u3400-\u9fff]/g,'');
+ const cueIsRoots=cue&&roots&&(nr(cue)===nr(roots)||nr(roots).includes(nr(cue)));
+ const rootsShow=roots&&!(cue&&!cueIsRoots&&nr(cue).includes(nr(roots)));
+ if(!cue&&!body.trim()&&!roots)return '';
+ const lines=body.replace(/\r/g,'').split(/\n/).map(l=>{const t=l.trim();
+  if(/^【[^】]{1,30}】$/.test(t))return '### '+t.slice(1,-1);
+  if(/^【[^】]{1,30}】/.test(t))return '### '+t.slice(1,t.indexOf('】'))+'\n'+t.slice(t.indexOf('】')+1).trim();
+  return t.replace(/^[・•·]\s*/,'- ')}).join('\n');
+ const tag=w.memType&&(cue||lines.trim())?`<span class="memo-type">${esc(w.memType)}</span>`:'';
+ return `<div class="sec"><h3>${cue||lines.trim()?'記憶法・字根':'字根・詞源'}</h3><div class="memo">${tag}${cue&&!cueIsRoots?`<div class="memo-cue">${inl(cue)}</div>`:''}${rootsShow?`<div class="memo-roots">${rootsHTML(roots)}</div>`:''}${lines.trim()?`<div class="memo-body rich">${richText(lines)}</div>`:''}</div></div>`;
+}
+function wordListParse(str){return String(str||'').split(/\s*[,，、;；\n]\s*/).map(x=>x.trim()).filter(Boolean)}
+const headWord=it=>{const m=it.match(/^([A-Za-z][A-Za-z '\-]*[A-Za-z])/);return m?k(m[1].trim()):k(it)};
+function relHTML(w,E){
+ const self=k(w.word);
+ const cmpWords=new Set();cmpBlocks(w.cmp).forEach(b=>(b.title||'').split(/\s+(?:vs\.?|VS\.?|v\.s\.|與|和)\s+/).forEach(t=>cmpWords.add(k(t))));
+ const conf=wordListParse(w.confusable).filter(it=>{const h=headWord(it);return h!==self&&!cmpWords.has(h)});
+ const confSet=new Set([...conf.map(headWord),...cmpWords]);
+ const seen=new Set([self]);const rel=[];
+ for(const it of [...wordListParse(w.related),...wordListParse(E.H.syn)]){const h=headWord(it);if(seen.has(h)||confSet.has(h))continue;seen.add(h);rel.push(it)}
+ let out='';
+ if(w.cmp||conf.length){const n=cmpBlocks(w.cmp).length;
+  out+=`<div class="sec"><h3>易混淆${n>1?`・${n} 組比較`:''}</h3>${w.cmp?cmpHTML(w).replace(/^<div class="sec"><h3>[^<]*<\/h3>/,'').replace(/<\/div>$/,''):''}${conf.length?`${w.cmp?'<div class="sublab">其他易混淆字</div>':''}${chipsFromList(conf.join(', '))}`:''}</div>`}
+ if(rel.length)out+=`<div class="sec"><h3>相關字・同義</h3>${chipsFromList(rel.join(', '))}</div>`;
+ return out;
+}
 function wordBack(w){
- const key=k(w.word);const gs=gramFor(w);
+ const key=k(w.word);const gs=gramFor(w);const E=entryOf(w);
  return `
  ${w.pending?`<div class="note warn">這個字的中文還沒補齊。${sample&&mcp?`<button class="btn pri" data-act="enrichOne" data-k="${esc(key)}" style="margin-left:6px">AI 補齊此字</button>`:''}</div>`:''}
- <div class="sec"><h3>中文意思</h3>${meanHTML(w)}${w.aiMean?'<div class="small muted" style="margin-top:4px">AI 暫定釋義・權威辭典引擎補齊後會自動取代</div>':''}${formsHTML(w.forms)}</div>
- ${(w.cue||w.story)?memoHTML(w):''}
- ${w.cmp?cmpHTML(w):''}
- ${w.roots?`<div class="sec"><h3>字根字首・詞源</h3>${rootsHTML(w.roots)}</div>`:''}
- ${w.ex.length?`<div class="sec"><h3>例句</h3>${w.ex.map((x,i)=>`<div class="ex"><div class="e">${w.ex.length>1?`<span class="exn">${i+1}</span>`:''}${linkify(x.e)} <button class="spk" style="width:32px;height:32px;vertical-align:middle" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div><div class="z">${esc(x.z)}</div></div>`).join('')}${w.exSrc?`<div class="small muted" style="margin-top:6px">出處：${srcHTML(w.exSrc)}</div>`:'<div class="small muted" style="margin-top:6px">出處未標註</div>'}</div>`:''}
- ${w.more.length?`<div class="sec"><h3>更多權威例句</h3>${w.more.map((x,i)=>`<div class="ex"><div class="e"><span class="exn">${i+1}</span>${linkify(x.e)}</div>${x.z?`<div class="z">${esc(x.z)}</div>`:''}</div>`).join('')}</div>`:''}
+ <div class="sec"><h3>中文意思${E.items.length>1?`・${E.items.length} 義`:''}</h3>${meanHTML2(w,E)}${w.aiMean?'<div class="small muted" style="margin-top:4px">AI 暫定釋義・權威辭典引擎補齊後會自動取代</div>':''}${formsHTML(w.forms)}</div>
+ ${exHTML(w,E)}
+ ${memoHTML2(w,E)}
+ ${relHTML(w,E)}
  ${gs.length?`<div class="sec"><h3>句中文法</h3><div class="chips">${gs.map(g=>`<button class="chip gl" data-act="gram" data-k="${esc(g.title)}">${esc(g.title)}</button>`).join('')}</div></div>`:''}
- ${w.senses.length?sensesHTML(w):''}
- ${w.quote?`<div class="sec"><h3>真實例句</h3><div class="quote"><div class="e">${esc(w.quote)}</div><div class="muted small">${esc(w.quoteZh)}</div><div class="small">${w.srcUrl?`<a href="${esc(w.srcUrl)}" target="_blank" rel="noopener">${esc(w.src||'原文出處')} ↗</a>`:esc(w.src)}</div></div></div>`:''}
- ${w.related?`<div class="sec"><h3>延伸字・同義</h3>${chipsFromList(w.related)}</div>`:''}
- ${w.confusable?`<div class="sec"><h3>易混淆字</h3>${chipsFromList(w.confusable)}</div>`:''}
  <div class="sec"><h3>權威辭典</h3><div class="dict">
   <a target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-chinese-traditional/${encodeURIComponent(key)}">Cambridge ↗</a>
   <a target="_blank" rel="noopener" href="https://www.oxfordlearnersdictionaries.com/search/english/?q=${encodeURIComponent(key)}">Oxford ↗</a>
