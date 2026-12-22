@@ -795,6 +795,7 @@ const posOK=(a,b)=>{const f=p=>p==='modif.'?'adj.':p;a=f(a);b=f(b);return !a||!b
 /* 併入說法：完全相同（去掉使／把／的）只留較完整的一個；其餘保留 */
 /* 辭典同一義裡有時混入慣用語解釋（如 seam 的「線縫；人滿為患」）：長度差太多又沒有共同字的不併 */
 const near=(a,b,ox)=>{a=zn(a);b=zn(b);return (ox&&Math.abs(a.length-b.length)<2)||[...a].some(c=>b.includes(c))};
+const MODI=/^(?:仔細|反覆|反复|認真|慎重|徹底|完全|極其|非常|十分|極度|強烈|嚴厲|嚴重|迅速|快速|突然|猛烈|用力|大聲|輕輕|慢慢|緩慢|逐漸|逐步|不斷|公開|故意|正式|暗中|秘密|深深|深刻|過度|過分|詳細|小心|明確|清楚|刻意|努力|積極|堅決|隨意|胡亂)地?(?=..)/;
 const isOx=w=>/牛津/.test(w.exSrc||'');
 function addPhr(list,t){const n=zn(t),d=x=>/的$/.test(cjk(x));if(!n)return;const i=list.findIndex(x=>zn(x)===n&&d(x)===d(t));
  if(i<0){list.push(t);return}
@@ -850,6 +851,8 @@ function entryOf(w){
   sorted.forEach((it,i)=>{let v=0;for(const t0 of it.keys){const t=zn(t0);if(!t)continue;let q;
     if(z.includes(t))q=t.length===1?.5:1+Math.min(t.length,6)*.02;else if(t.length===1)q=0;else{let n=0,m=0;for(let j=0;j<t.length-1;j++){m++;if(z.includes(t.slice(j,j+2)))n++}q=n/m*.9}
     if(it.pos==='n.'&&t.length>3&&z.includes(t.slice(-2)))q=Math.max(q,.5);
+    /* 「仔細權衡」對「權衡」：去掉修飾語再比一次 */
+    {const c=t.replace(MODI,'');if(c!==t&&c.length>1&&z.includes(c))q=Math.max(q,.9)}
     const hs=[...String(t0).matchAll(/[（(]([^（）()]*)[）)]/g)].flatMap(m=>m[1].split(/[、，,;；／\/\s]+/)).map(h=>h.replace(/[^\u3400-\u9fff]/g,'')).filter(h=>h.length>1);
     if(hs.some(h=>z.includes(h)))q+=.3;
     if(q>v)v=q}
