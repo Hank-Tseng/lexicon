@@ -187,7 +187,7 @@ button,.tag,.chip,.lvl,.ph span,.stat span,.nav button span,.badge{white-space:n
 .sense2:first-of-type{border-top:0;padding-top:2px}
 .sense2 .mn{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font:600 12.5px/1 Newsreader,Georgia,serif;color:var(--acc);background:var(--accS);margin-top:2px}
 .sense2 .sz{font-size:16px;font-weight:600;line-height:1.5}
-.sense2 .ptag{display:inline-block;font:italic 500 13px Newsreader,serif;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:6px;padding:0 6px;margin-right:7px;vertical-align:1px}
+.ptag{display:inline-block;font:italic 500 13px Newsreader,serif;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:6px;padding:0 6px;margin-right:7px;vertical-align:1px}
 .sense2 .def{font-family:Newsreader,Georgia,serif;color:var(--mute);font-size:15.5px;line-height:1.45;margin-top:2px}
 .sense2 .sx{margin-top:7px;padding:6px 10px;border-left:2px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0}
 .sense2 .sx .e{font-family:Newsreader,Georgia,serif;font-style:italic;font-size:16px;line-height:1.45}
@@ -438,7 +438,7 @@ function cleanMeaning(s){
  s=String(s||'').trim(); if(!s||/待補/.test(s))return {short:'',full:'',pending:true};
  const segs=[],seen=new Set();
  for(const line of s.split(/\n+/)){for(let seg of line.split(/\s*[；;]\s*/)){seg=seg.replace(/[。.\s]+$/,'').trim();if(!seg||!hasCJK(seg))continue;const n=seg.replace(/[\s，,、（）()]/g,'');if(seen.has(n))continue;seen.add(n);segs.push(seg)}}
- return {short:segs.slice(0,3).join('；'),full:segs.slice(0,8).join('；'),pending:!segs.length};
+ return {short:segs.slice(0,3).join('；'),full:segs.slice(0,16).join('；'),pending:!segs.length};
 }
 function parseSenses(s){
  const out=[],seen=new Set();
@@ -775,7 +775,7 @@ const cjk=s=>String(s||'').replace(/[（(][^（）()]*[）)]/g,'').replace(/[^\u
 function zhSim(a,b){a=cjk(a);b=cjk(b);if(!a||!b)return 0;if(a===b)return 1;if(a.includes(b)||b.includes(a))return .9;
  const bg=t=>{const o=new Set();for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));if(t.length===1)o.add(t);return o};
  const A=bg(a),B=bg(b);let n=0;for(const x of A)if(B.has(x))n++;return n/Math.min(A.size,B.size)}
-const POSN=p=>{p=String(p||'').trim().toLowerCase();return /^v[ti]?\.?$/.test(p)?'v.':p?p.replace(/\.?$/,'.'):''};
+const POSN=p=>{p=String(p||'').trim().toLowerCase().replace(/^(動|名|形|副|介|感|代|連)(?:容|嘆)?詞?$/,(m,c)=>POSZH[c]);return /^(?:v[ti]?\.?|v refl|v im|aux\.?|vt[.,]?[ \/]*vi\.?|vi\.\/vt\.)$/.test(p)?'v.':/^npl/.test(p)?'n.':/^modif/.test(p)?'adj.':/^excl/.test(p)?'interj.':p?p.replace(/\.?$/,'.'):''};
 function exParts(raw){/* 「英 ‖ 中 ◆ 英 ‖ 中」或「英 中」 */
  return String(raw||'').split(/\s*◆\s*/).map(x=>{let [e,z]=x.split(/\s*‖\s*/);e=(e||'').trim();z=(z||'').trim();
   if(!z){const m=e.match(/^(.*?[A-Za-z0-9.,!?'")\]])\s+([\u3400-\u9fff（「].*)$/);if(m){e=m[1].trim();z=m[2].trim()}}return {e,z}}).filter(x=>x.e)}
@@ -785,15 +785,54 @@ function splitH(h){/* H 欄拆出：英英定義、同義詞、真正的記憶�
  const ms=s.match(/【同義詞】([\s\S]*?)(?=【|$)/);if(ms){syn=ms[1].trim();s=s.replace(ms[0],'')}
  s=s.trim();if(MEMO_FILLER.test(s)||/^透過構詞拆解「[\s\S]*」，從字根字首直接推導出/.test(s))s='';
  return {def,syn,body:s}}
+/* 義項整併（2026-12-22）：同一個意思只列一次，近義說法用「、」併在同一義。
+ 以 U 欄（辭典）的分義為準：E 欄裡屬於同一辭典義的說法併成一義；詞性不同的不合併 */
+const phr=t=>splitTop(t,/[;；、,，]/);
+const zn=s=>{const t=cjk(s).replace(/抵銷/g,'抵消').replace(/瞭/g,'了').replace(/裏/g,'裡').replace(/佈/g,'布');const u=t.replace(/^(?:使|把|對|給|將|被|令|讓|向)(?=..)/,'').replace(/(..)(?:的|地)$/,'$1');return u||t};
+const posOf=(it,w)=>it.pos||(/的$/.test(cjk(it.text))&&/adj/.test(w.pos||'')?'adj.':/地$/.test(cjk(it.text))&&/adv/.test(w.pos||'')?'adv.':'');
+const isV=t=>/^(?:使|把|用|給|將|對|為|向|以|發出|在…)/.test(cjk(t));
+const posOK=(a,b)=>{const f=p=>p==='modif.'?'adj.':p;a=f(a);b=f(b);return !a||!b||a===b||!/^(n|v|adj|adv)\.$/.test(a)||!/^(n|v|adj|adv)\.$/.test(b)};
+/* 併入說法：完全相同（去掉使／把／的）只留較完整的一個；其餘保留 */
+/* 辭典同一義裡有時混入慣用語解釋（如 seam 的「線縫；人滿為患」）：長度差太多又沒有共同字的不併 */
+const near=(a,b,ox)=>{a=zn(a);b=zn(b);return (ox&&Math.abs(a.length-b.length)<2)||[...a].some(c=>b.includes(c))};
+const isOx=w=>/牛津/.test(w.exSrc||'');
+function addPhr(list,t){const n=zn(t),d=x=>/的$/.test(cjk(x));if(!n)return;const i=list.findIndex(x=>zn(x)===n&&d(x)===d(t));
+ if(i<0){list.push(t);return}
+ const p=/^使…?/,x=list[i];if(p.test(t)!==p.test(x)&&!/[（(]/.test(t+x)&&t.replace(p,'')===x.replace(p,'')){list[i]='（使）'+x.replace(p,'');return}
+ if(!/[（(]/.test(list[i])&&(/[（(]/.test(t)||cjk(t).length>cjk(list[i]).length))list[i]=t}
+/* 不列入編號的補充資料：衍生字、只有英文的定義、整句式的長說明 → 收進「補充說明」 */
+const noteSense=(s,n)=>{const z=String(s.zh||'');if(/^【|^例[:：]/.test(z))return true;if(!n)return false;const c=z.replace(/[（(〔〈][^（）()〔〕〈〉]*[）)〕〉]/g,'');return !hasCJK(z)||/。/.test(z)||c.length>16};
+function senseGroups(w){
+ const gs=[],ox=isOx(w);const its=meanItems(w.meanFull||w.mean).filter(x=>!/^【/.test(x.text));const senses=w.senses||[];
+ for(const s of senses){if(noteSense(s,its.length)){s._note=true;continue}
+  const pos=POSN(s.pos),ps=phr(s.zh).filter(t=>zn(t));const ns=ps.map(zn);
+  let g=ns.length?gs.find(g=>g.pos===pos&&g.u.some(t=>ns.includes(zn(t)))):null;
+  if(!g){if(!s.zh&&!s.en)continue;g={pos,tags:[],e:[],u:[],defs:[],first:1e3+gs.length};gs.push(g)}
+  ps.forEach(t=>addPhr(g.u,t));if(s.en&&!g.defs.includes(s.en))g.defs.push(s.en);s._g=g}
+ const onlyPos=String(w.pos||'').split(/[\/,，]/).length===1?POSN(w.pos):'';
+ /* E 欄把幾個說法寫在同一義 → 對到的多個辭典義也合成一義 */
+ const absorb=(g,ns)=>{for(let i=gs.length-1;i>=0;i--){const o=gs[i];if(o===g||o.e.length||o.pos!==g.pos||!o.u.some(t=>ns.includes(zn(t))))continue;
+  o.u.forEach(t=>addPhr(g.u,t));o.defs.forEach(d=>{if(!g.defs.includes(d))g.defs.push(d)});senses.forEach(s=>{if(s._g===o)s._g=g});gs.splice(i,1)}};
+ its.forEach((it,i)=>{const pos=posOf(it,w),ps=phr(it.text),ns=ps.map(zn).filter(Boolean);let best=null,bs=0,sp='';const de=/的$/.test(cjk(it.text));
+  for(const g of gs){if(!posOK(pos,g.pos))continue;if(g.e.length&&!g.e.some(x=>ps.some(y=>near(x,y,ox)))){if(!sp&&g.u.some(t=>ns.includes(zn(t))))sp=g.pos;continue}let v=0;const all=[...g.u,...g.e];
+   for(const n of ns)for(const t of all){const m=zn(t);if(!m||(/^(adj|modif|n)\.$/.test(g.pos)&&de!==/的$/.test(cjk(t))))continue;const lo=Math.min(n.length,m.length),hi=Math.max(n.length,m.length);const q=n===m?1:lo>1&&(n.includes(m)||m.includes(n))&&(g.e.length?hi-lo<2&&lo>2:lo/hi>=.5&&!(isV(it.text)&&g.pos==='n.'))?.8:0;if(q>v)v=q}
+   if(v&&g.e.length)v-=.05;if(v&&pos&&pos===g.pos)v+=.1;
+   if(v>bs){bs=v;best=g}}
+  if(!best||bs<.7){best={pos,tags:[],e:[],u:[],defs:[],first:1e3};gs.push(best)}
+  if(!best.pos)best.pos=pos||sp;best.first=Math.min(best.first,i);if(!best.e.length)best.tags=it.tags.slice();else{const tg=l=>l.map(t=>`（${t}）`).join('');/* 併入時，（法律）這類標籤跟著原本的說法走 */
+   if(best.tags.length){best.e[0]=tg(best.tags)+best.e[0];best.tags=[]}if(it.tags.length)ps[0]=tg(it.tags)+ps[0]}
+  ps.forEach(t=>addPhr(best.e,t));if(ps.length>1)absorb(best,ns)});
+ gs.forEach(g=>{if(!g.pos)g.pos=onlyPos});
+ return gs.map((g,i)=>({g,i})).sort((a,b)=>a.g.first-b.g.first||a.i-b.i).map(x=>x.g);
+}
 function entryOf(w){
  if(w._ent)return w._ent;
- const items=meanItems(w.meanFull||w.mean).map(x=>({pos:x.pos,tags:x.tags,text:x.text,defs:[],src:'E'}));
- const senses=w.senses||[];
- for(const s of senses){const pos=POSN(s.pos);
-  let best=-1,bs=0;items.forEach((it,i)=>{const v=Math.max(...String(s.zh||'').split(/\s*[;；]\s*/).map(z=>zhSim(z,it.text)),0);if(v>bs){bs=v;best=i}});
-  s._exs=exParts(s.ex);
-  if(best>=0&&bs>=.5){const it=items[best];if(!it.pos&&pos)it.pos=pos;if(s.en&&!it.defs.includes(s.en))it.defs.push(s.en);s._i=best}
-  else if(s.zh||s.en){items.push({pos,tags:[],text:s.zh||'',defs:s.en?[s.en]:[],src:'U'});s._i=items.length-1}}
+ const senses=w.senses||[];const gs=senseGroups(w);
+ const used=gs.flatMap(g=>g.e.map(zn));
+ const items=gs.map(g=>{const list=g.e.slice();const own=list.length;
+  g.u.forEach(t=>{const n=zn(t);if(list.length<Math.max(own,4)&&!list.some(x=>zn(x)===n)&&(!own||(!used.includes(n)&&g.e.some(x=>near(x,t,isOx(w))))))list.push(t)});
+  return {pos:g.pos,tags:g.tags,text:list.join('、'),keys:[...g.e,...g.u],defs:g.defs,g}});
+ senses.forEach(s=>{s._exs=exParts(s.ex);const i=s._g?items.findIndex(it=>it.g===s._g):-1;s._i=i<0?null:i});
  const one=String(w.pos||'').split(/[\/,，]/).length===1?POSN(w.pos):'';
  {let prev=one||(items.find(it=>it.pos)||{}).pos||'';items.forEach(it=>{if(!it.pos)it.pos=prev;else prev=it.pos})}
  /* 依詞性分組（保留出現順序） */
@@ -806,16 +845,21 @@ function entryOf(w){
  senses.forEach(s=>(s._exs||[]).forEach(x=>add(x.e,x.z,{kind:'U',sense:s._i!=null?num.get(items[s._i]):0})));
  (w.more||[]).forEach(x=>add(x.e,x.z,{kind:'Z'}));
  if(w.quote)add(w.quote,w.quoteZh,{kind:'N'});
- /* 沒對應義項的例句：用例句中譯比對各義項中文 */
- if(sorted.length>1)ex.forEach(x=>{if(x.sense||!x.z)return;const z=cjk(x.z);let best=0,bs=0;
-  sorted.forEach((it,i)=>{const t=cjk(it.text).split(/[;；]/)[0];if(!t)return;let v;
-   if(t.length===1)v=z.includes(t)?.5:0;else{let n=0,m=0;for(let j=0;j<t.length-1;j++){m++;if(z.includes(t.slice(j,j+2)))n++}v=n/m}
-   if(z.includes(t))v=1;if(v>bs){bs=v;best=i+1}});
+ /* 沒對應義項的例句（含新聞原句）：用中譯比對各義項的每個說法；括號內的字也算，例：「回吐（削減）了部分漲幅」對「削減（漲幅、開支）」 */
+ if(sorted.length>1)ex.forEach(x=>{if(x.sense||!x.z)return;const z=String(x.z).replace(/[^\u3400-\u9fff]/g,'');let best=0,bs=0;
+  sorted.forEach((it,i)=>{let v=0;for(const t0 of it.keys){const t=zn(t0);if(!t)continue;let q;
+    if(z.includes(t))q=t.length===1?.5:1+Math.min(t.length,6)*.02;else if(t.length===1)q=0;else{let n=0,m=0;for(let j=0;j<t.length-1;j++){m++;if(z.includes(t.slice(j,j+2)))n++}q=n/m*.9}
+    if(it.pos==='n.'&&t.length>3&&z.includes(t.slice(-2)))q=Math.max(q,.5);
+    const hs=[...String(t0).matchAll(/[（(]([^（）()]*)[）)]/g)].flatMap(m=>m[1].split(/[、，,;；／\/\s]+/)).map(h=>h.replace(/[^\u3400-\u9fff]/g,'')).filter(h=>h.length>1);
+    if(hs.some(h=>z.includes(h)))q+=.3;
+    if(q>v)v=q}
+   if(v>bs){bs=v;best=i+1}});
   if(bs>=.5)x.sense=best});
  else if(sorted.length===1)ex.forEach(x=>{if(!x.sense)x.sense=1});
  const H=splitH(w.story);
  const eng=sorted.some(it=>it.defs.length)?'':H.def;
- w._ent={items:sorted,grouped:order.filter(Boolean).length>1,ex,H,eng};return w._ent;
+ const notes=senses.filter(s=>s._note).map(s=>({pos:POSN(s.pos),t:[s.zh,s.en].filter(Boolean).join(' — ')})).filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i);
+ w._ent={notes,items:sorted,grouped:order.filter(Boolean).length>1,ex,H,eng};return w._ent;
 }
 function exLine(w,x,tag){return `<div class="sx"><div class="e">${linkify(x.e)} <button class="spk" data-act="say" data-t="${esc(x.e)}" aria-label="朗讀例句">${ICON.spk}</button></div>${x.z?`<div class="z">${esc(x.z)}</div>`:''}${tag||x.kind==='N'?`<div class="exmeta">${tag?`<span class="sref">義 ${x.sense}</span>`:''}${x.kind==='N'?(w.srcUrl?`<a href="${esc(w.srcUrl)}" target="_blank" rel="noopener">${esc(w.src||'新聞原文')} ↗</a>`:esc(w.src||'新聞原文')):''}</div>`:''}</div>`}
 /* 中文意思＋例句：每個意思底下直接放它的例句（每義最多 2 句，其餘收進「更多例句」） */
@@ -833,8 +877,9 @@ function meanExHTML(w,E){
   h+='</ol>';if(E.eng)h=engHTML(E).replace('class="engdef"','class="engdef top"')+h}
  const other=by.get(0)||[];
  const multi=its.length>1;
- if(other.length)h+=`<div class="sublab">${multi?'其他例句':'例句'}</div><div class="sxs">${other.slice(0,PER).map(x=>exLine(w,x)).join('')}</div>`,extra.push(...other.slice(PER));
+ if(other.length)h+=`<div class="sublab">${multi?'其他例句（未能判斷屬於哪個意思）':'例句'}</div><div class="sxs">${other.slice(0,PER).map(x=>exLine(w,x)).join('')}</div>`,extra.push(...other.slice(PER));
  if(extra.length)h+=`<details class="more"><summary>更多例句 ${extra.length} 句</summary><div class="sxs">${extra.map(x=>exLine(w,x,multi&&x.sense)).join('')}</div></details>`;
+ if(E.notes.length)h+=`<details class="more"><summary>補充說明 ${E.notes.length} 條</summary><ul class="rlines">${E.notes.map(n=>`<li>${n.pos?`<span class="ptag">${esc(n.pos)}</span> `:''}${esc(n.t)}</li>`).join('')}</ul></details>`;
  if(E.ex.length&&w.exSrc)h+=`<div class="small muted" style="margin-top:8px">例句出處：${srcHTML(w.exSrc)}</div>`;
  return h;
 }
