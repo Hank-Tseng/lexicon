@@ -449,10 +449,22 @@ function parseSenses(s){
   let zh=l,en='';const parts=l.split(/\s+—\s+/);if(parts.length>=2){zh=parts[0].trim();en=parts.slice(1).join(' — ').trim()}
   if(!hasCJK(zh)&&!en){en=zh;zh=''}
   if(zh&&en&&k(zh)===k(en))en='';
-  const key=k(en||zh);if(!key||seen.has(key))continue;seen.add(key);
+  const key=k(en||zh);if(!key)continue;const key2=POSN(pos)+key;if(seen.has(key2))continue;seen.add(key2);
   out.push({pos,zh,en,ex});
  }
- return out.slice(0,8);
+ return out.slice(0,16);
+}
+/* 辭典抓取時，中譯開頭的數字／字母會被切到英文句尾（例：「a yield of 10% 10%」‖「的利潤」），在這裡搬回中譯 */
+function fixPair(e,z){
+ const m=String(e||'').match(/^(.*\S)\s+(\S+)$/);if(!m||!z)return {e,z};
+ let a=m[1];const t=m[2],c=z[0];
+ if(t==='…'&&c==='的')return {e:/\b(?:on|in|for|of)$/.test(a)?a+' …':a,z:'…'+z};
+ if(/\d/.test(t)&&/^(?:[\d.,]+[%％]?|\d+／\d+)$/.test(t)&&'的年月號级級個隻本米度英萬公小分輪開屆世盎歲點位週周次加響不剛夠缸％乘'.includes(c)){
+  const d=t.replace(/\D/g,'');
+  if((z.replace(/\D/g,'').includes(d)&&!a.replace(/[^\d ]/g,'').includes(d))||/\b(?:at|to|for|by|is|in|the|of|about|over|from|and|January|February|March|April|May|June|July|August|September|October|November|December)$/.test(a))return {e,z};
+  return {e:a.replace(/,$/,''),z:t+z}}
+ if(/^(?:[A-Z]{1,4}|Mister)$/.test(t)&&'聲和與地乘行序通形'.includes(c)&&(c==='形'||new RegExp('\\b'+t+'\\b').test(a)))return {e:a,z:t+z};
+ return {e,z};
 }
 function rowToWord(v,row){
  const g=i=>String(v[i]??'').trim();
@@ -460,9 +472,9 @@ function rowToWord(v,row){
  const aiMean=/^【AI】/.test(g(4));const mm=cleanMeaning(g(4).replace(/^【AI】/,''));
  const ex=g(8).split(/\n+/).map(x=>x.trim()).filter(Boolean),exz=g(9).split(/\n+/).map(x=>x.trim()).filter(Boolean);
  return {row,word:w,topic:TOPICS.includes(g(1))?g(1):(g(1)||'生活日常'),ipa:g(2),pos:g(3),rawMean:g(4),mean:mm.short,meanFull:mm.full,pending:mm.pending,
-  memType:g(5),cue:g(6),story:g(7),ex:ex.slice(0,3).map((e,i)=>({e,z:exz[i]||''})),quote:g(13),quoteZh:g(14),src:g(15),srcUrl:safeUrl(g(16)),
+  memType:g(5),cue:g(6),story:g(7),ex:ex.slice(0,3).map((e,i)=>fixPair(e,exz[i]||'')),quote:g(13),quoteZh:g(14),src:g(15),srcUrl:safeUrl(g(16)),
   roots:g(17),related:g(18),confusable:g(19),senses:parseSenses(g(20).replace(/【變化形】.*$/m,'')),forms:(g(20).match(/【變化形】(.*)$/m)||[])[1]||'',
-  aiMean,exSrc:g(24),more:g(25).split(/\n+/).map(l=>{const p=l.split(/\s*‖\s*/);return {e:(p[0]||'').trim(),z:(p[1]||'').trim()}}).filter(x=>x.e).slice(0,8),status:g(26),cmp:g(28),raw:v};
+  aiMean,exSrc:g(24),more:g(25).split(/\n+/).map(l=>{const p=l.split(/\s*‖\s*/);return {...fixPair((p[0]||'').trim(),(p[1]||'').trim()),h:((p[2]||'').match(/^義[:：]\s*(.+)$/)||[])[1]||''}}).filter(x=>x.e).slice(0,16),status:g(26),cmp:g(28),raw:v};
 }
 function rowToGram(v,row){
  const g=i=>String(v[i]??'').trim();
@@ -778,7 +790,7 @@ function zhSim(a,b){a=cjk(a);b=cjk(b);if(!a||!b)return 0;if(a===b)return 1;if(a.
 const POSN=p=>{p=String(p||'').trim().toLowerCase().replace(/^(動|名|形|副|介|感|代|連)(?:容|嘆)?詞?$/,(m,c)=>POSZH[c]);return /^(?:v[ti]?\.?|v refl|v im|aux\.?|vt[.,]?[ \/]*vi\.?|vi\.\/vt\.)$/.test(p)?'v.':/^npl/.test(p)?'n.':/^modif/.test(p)?'adj.':/^excl/.test(p)?'interj.':p?p.replace(/\.?$/,'.'):''};
 function exParts(raw){/* 「英 ‖ 中 ◆ 英 ‖ 中」或「英 中」 */
  return String(raw||'').split(/\s*◆\s*/).map(x=>{let [e,z]=x.split(/\s*‖\s*/);e=(e||'').trim();z=(z||'').trim();
-  if(!z){const m=e.match(/^(.*?[A-Za-z0-9.,!?'")\]])\s+([\u3400-\u9fff（「].*)$/);if(m){e=m[1].trim();z=m[2].trim()}}return {e,z}}).filter(x=>x.e)}
+  if(!z){const m=e.match(/^(.*?[A-Za-z0-9.,!?'")\]])\s+([\u3400-\u9fff（「].*)$/);if(m){e=m[1].trim();z=m[2].trim()}}return fixPair(e,z)}).filter(x=>x.e)}
 function splitH(h){/* H 欄拆出：英英定義、同義詞、真正的記憶說明 */
  let s=String(h||'').replace(/\r/g,'').trim(),def='',syn='';
  const md=s.match(/【英英核心定義】([\s\S]*?)(?=【|$)/);if(md){def=md[1].trim();s=s.replace(md[0],'')}
@@ -841,11 +853,18 @@ function entryOf(w){
  const sorted=order.flatMap(p=>items.filter(it=>it.pos===p));const num=new Map(sorted.map((it,i)=>[it,i+1]));
  /* 例句：I → U → Z → N，以英文去重 */
  const ex=[],seen=new Map();const add=(e,z,o)=>{const key=nzE(e);if(!key)return;const old=seen.get(key);
-  if(old){if(!old.z&&z)old.z=z;if(o.sense&&!old.sense)old.sense=o.sense;return}const x={e,z,...o};seen.set(key,x);ex.push(x)};
+  if(old){if(!old.z&&z)old.z=z;if(o.h)old.h=o.h;if(o.sense&&!old.sense)old.sense=o.sense;return}const x={e,z,...o};seen.set(key,x);ex.push(x)};
  w.ex.forEach(x=>add(x.e,x.z,{kind:'I'}));
  senses.forEach(s=>(s._exs||[]).forEach(x=>add(x.e,x.z,{kind:'U',sense:s._i!=null?num.get(items[s._i]):0})));
- (w.more||[]).forEach(x=>add(x.e,x.z,{kind:'Z'}));
+ (w.more||[]).forEach(x=>add(x.e,x.z,{kind:'Z',h:x.h}));
  if(w.quote)add(w.quote,w.quoteZh,{kind:'N'});
+ /* Z 欄第三段「義：n. 收益率」指定例句屬於哪個意思（優先於自動比對） */
+ ex.forEach(x=>{if(!x.h)return;const by=(t,f)=>{t=zn(t)||t;let i=sorted.findIndex(it=>f(it)&&phr(it.text).some(y=>(zn(y)||y)===t));if(i<0)i=sorted.findIndex(it=>f(it)&&it.keys.some(y=>(zn(y)||y)===t));
+   if(i<0)i=sorted.findIndex(it=>f(it)&&it.keys.some(y=>{const n=zn(y);return n.length>1&&t.length>1&&(n.includes(t)||t.includes(n))}));return i};
+  let i=-1;const ps=[...new Set(sorted.map(it=>it.pos).filter(p=>p&&x.h.startsWith(p+' ')))].sort((a,b)=>b.length-a.length)[0];
+  if(ps)i=by(x.h.slice(ps.length+1),it=>it.pos===ps);
+  if(i<0)i=by(x.h.replace(/^(?:[a-z]+[.\/ ]*)+/,''),()=>true);
+  if(i>=0)x.sense=i+1});
  /* 沒對應義項的例句（含新聞原句）：用中譯比對各義項的每個說法；括號內的字也算，例：「回吐（削減）了部分漲幅」對「削減（漲幅、開支）」 */
  if(sorted.length>1)ex.forEach(x=>{if(x.sense||!x.z)return;const z=String(x.z).replace(/[^\u3400-\u9fff]/g,'');let best=0,bs=0;
   sorted.forEach((it,i)=>{let v=0;for(const t0 of it.keys){const t=zn(t0);if(!t)continue;let q;
